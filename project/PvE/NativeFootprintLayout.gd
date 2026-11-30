@@ -69,8 +69,8 @@ func rectangle(geometry: Dictionary, size: Vector2) -> Dictionary:
 	var factor = 0.94 * minf(size.x / maxf(1.0, geometry.size.x), size.y / maxf(1.0, geometry.size.y))
 	return {"factor": factor, "origin": size * 0.5 - geometry.center * factor, "mode": "upright_rectangle"}
 
-func fit(geometry: Dictionary, cells: Array) -> Dictionary:
-	var key = str(cells)
+func fit(geometry: Dictionary, cells: Array, audited_backpack: bool = false, preferred_cell: Variant = null) -> Dictionary:
+	var key := str([cells, preferred_cell]) if audited_backpack else str(cells)
 	if geometry.layouts.has(key): return geometry.layouts[key]
 	var occupied: Dictionary = {}
 	var centroid = Vector2.ZERO
@@ -79,11 +79,17 @@ func fit(geometry: Dictionary, cells: Array) -> Dictionary:
 		centroid += (Vector2(cell) + Vector2(0.5, 0.5)) * 80.0
 	centroid /= cells.size()
 	var centers = [centroid, bounds(cells) * 40.0]
+	var preferred_center: Vector2 = centroid
+	if preferred_cell is Vector2i and preferred_cell in occupied:
+		preferred_center = (Vector2(preferred_cell) + Vector2(0.5, 0.5)) * 80.0
+		centers.push_front(preferred_center)
 	for cell in cells: centers.append((Vector2(cell) + Vector2(0.5, 0.5)) * 80.0)
 	var size = bounds(cells) * 80.0
 	var maximum = minf(size.x / maxf(1.0, geometry.size.x), size.y / maxf(1.0, geometry.size.y))
 	var result: Dictionary = {}
-	for proportion in [0.92, 0.86, 0.80, 0.74, 0.68, 0.62, 0.56, 0.50, 0.44, 0.38, 0.32, 0.26, 0.20, 0.14]:
+	var proportions := [0.92, 0.86, 0.80, 0.74, 0.68, 0.62, 0.56, 0.50, 0.44, 0.38, 0.32, 0.26, 0.20, 0.14]
+	if audited_backpack: proportions = [0.97, 0.95] + proportions
+	for proportion in proportions:
 		var factor = maximum * proportion
 		var best_distance = INF
 		for center in centers:
@@ -94,7 +100,7 @@ func fit(geometry: Dictionary, cells: Array) -> Dictionary:
 					if not occupied.has(Vector2i(((origin + point * factor) / 80.0).floor())):
 						outside = true; break
 				if outside: continue
-				var distance = (center + offset).distance_squared_to(centroid)
+				var distance = (center + offset).distance_squared_to(preferred_center)
 				if distance >= best_distance: continue
 				best_distance = distance
 				result = {"factor": factor, "origin": origin, "mode": "upright_occupied_union"}
@@ -102,5 +108,17 @@ func fit(geometry: Dictionary, cells: Array) -> Dictionary:
 	if result.is_empty():
 		var factor = 70.0 / maxf(geometry.size.x, geometry.size.y)
 		result = {"factor": factor, "origin": (Vector2(cells[0]) + Vector2(0.5, 0.5)) * 80.0 - geometry.center * factor, "mode": "upright_single_cell"}
+	if audited_backpack: result["needs_backing"] = _needs_backing(geometry.points, occupied, result)
 	geometry.layouts[key] = result
 	return result
+
+func _needs_backing(points: Array, occupied: Dictionary, layout: Dictionary) -> bool:
+	var density := {}
+	for point: Vector2 in points:
+		var pos: Vector2 = layout.origin + point * float(layout.factor)
+		var cell := Vector2i((pos / 80.0).floor())
+		density[cell] = int(density.get(cell, 0)) + 1
+	var minimum := maxi(3, ceili(points.size() * 0.045))
+	for cell in occupied:
+		if int(density.get(cell, 0)) < minimum: return true
+	return false

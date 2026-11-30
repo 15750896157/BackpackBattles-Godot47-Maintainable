@@ -2,10 +2,18 @@ extends Item
 
 func addToInventory(_inventory, _occupiedCells: Array, _placedByPlayer: bool):
 	super.addToInventory(_inventory, _occupiedCells, _placedByPlayer)
-	Game.connect("item_crafted", Callable(self, "onCraft"))
+	if not Game.item_crafted.is_connected(onCraft):
+		Game.item_crafted.connect(onCraft)
+
+func removeFromInventory():
+	super.removeFromInventory()
+	# The PvE inventory shortcut skips the legacy removal callback.
+	if pve_is_view():
+		onRemoveFromInventory()
 
 func onRemoveFromInventory():
-	Game.disconnect("item_crafted", Callable(self, "onCraft"))
+	if Game.item_crafted.is_connected(onCraft):
+		Game.item_crafted.disconnect(onCraft)
 
 func onCraft(_itemDescriptor):
 	var flame = ItemBook.generateItem("Flame")

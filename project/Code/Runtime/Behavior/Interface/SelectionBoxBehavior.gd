@@ -55,6 +55,8 @@ static func _unhandled_input(subject: Receiver, event):
 	var leftClick = (Util.isAction_event(event, "grab_item") or
 		event is InputEventScreenTouch)
 	var rightClick = Util.isAction_event(event, "lock_combining")
+	if Expedition.active and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		rightClick = true
 
 	if leftClick or rightClick:
 		var curMousePos = subject.get_global_mouse_position()
@@ -97,16 +99,18 @@ static func _unhandled_input(subject: Receiver, event):
 			if not subject.selectedInventoryItems.is_empty():
 				var curFrame = Util.getFrameCounter_process()
 				if curFrame - subject.startFrame > 2:
-					var mainBag = null
-					var closestDist = 10000
-					for bag in subject.selectedInventoryItems:
-						var dist = bag.global_position.distance_to(curMousePos)
-						if dist < closestDist:
-							closestDist = dist
-							mainBag = bag
-					subject.selectedInventoryItems.erase(mainBag)
+					var main_item = null
+					var closest_distance := INF
+					for candidate in subject.selectedInventoryItems:
+						var distance: float = candidate.global_position.distance_to(curMousePos)
+						var pick_bag: bool = candidate.isBag() and (main_item == null or not main_item.isBag())
+						var same_kind: bool = main_item == null or candidate.isBag() == main_item.isBag()
+						if pick_bag or (same_kind and distance < closest_distance):
+							closest_distance = distance
+							main_item = candidate
+					subject.selectedInventoryItems.erase(main_item)
 
-					Game.PLAYER.INVENTORY.startMultiSelect(mainBag, subject.selectedInventoryItems)
+					Game.PLAYER.INVENTORY.startMultiSelect(main_item, subject.selectedInventoryItems)
 					Game.setTutorialDone(Game.TutorialSteps.Selection)
 				subject.end()
 

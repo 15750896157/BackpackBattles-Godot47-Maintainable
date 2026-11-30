@@ -294,7 +294,7 @@ func isClassUnlocked(charClass = curClass) -> bool:
 	return charClass in ClassRegistry.enabled_indices()
 
 func isClassUnlockedStuffed(charClass: int) -> bool:
-	return isClassUnlocked(Util.log2(charClass))
+	return isClassUnlocked(int(Util.log2(charClass)))
 
 func isClassSelected(charClass) -> bool:
 

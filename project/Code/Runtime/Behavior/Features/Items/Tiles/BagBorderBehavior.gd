@@ -14,6 +14,11 @@ static func _ready(subject: Receiver) -> void :
 		subject.queue_free()
 
 static func onItemPickedUp(subject: Receiver):
+	# The PvE board already draws the special cells used by its rules.
+	if subject.bag.pve_is_view():
+		subject.hide()
+		subject.set_process(false)
+		return
 	if subject.bag.placed:
 		subject.show()
 		if subject.bag.showBagBorderForItem(Game.draggedItem):

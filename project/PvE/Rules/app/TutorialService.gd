@@ -27,8 +27,3 @@ func active(profile: Dictionary, run: Dictionary, state: String, craftable: bool
 		if eligible: candidates.append(step)
 	candidates.sort_custom(func(a, b): return int(a.step_order) < int(b.step_order))
 	return candidates
-
-func can_start(profile: Dictionary, run: Dictionary, craftable: bool = false) -> Dictionary:
-	for step in active(profile, run, "SHOP_PREPARE", craftable):
-		if bool(step.blocking): return {"ok": false, "error": "tutorial_action_required", "step": step}
-	return {"ok": true, "error": ""}

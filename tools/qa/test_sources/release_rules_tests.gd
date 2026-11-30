@@ -2,31 +2,61 @@ extends "res://tests/combat_tests.gd"
 func entry(id:String,uid:String,x=0,y=0)->Dictionary:
 	return {"definition_id":id,"uid":uid,"x":x,"y":y,"rotation":0,"used":false,"purchase_price":0,"purchased_visit":-1}
 func build_fixture()->Dictionary:
-	return {"width":9,"height":7,"bags":[entry("bag_release_transport","bag")],"items":[],"storage":[],"storage_capacity":2}
+	return {"width":9,"height":7,"bags":[entry("bag_release_transport","bag_0"),entry("bag_release_transport","bag_1",3,0),entry("bag_release_transport","bag_2",0,3),entry("bag_release_transport","bag_3",3,3)],"items":[],"storage":[],"storage_capacity":2}
+
+func material_placements(placement, build: Dictionary, material: Dictionary) -> Array:
+	var layouts: Array = []
+	for angle in placement.rotations(material):
+		for y in range(6):
+			for x in range(6):
+				var candidate = placement.preview(build, material, x, y, angle)
+				if candidate.ok: layouts.append(candidate.build)
+	return layouts
+
+func recipe_fixture(placement, crafting, recipe_id: String, materials: Array) -> Dictionary:
+	if materials.size()!=2: return {}
+	for first in material_placements(placement,build_fixture(),entry(materials[0],"a")):
+		for pair in material_placements(placement,first,entry(materials[1],"b")):
+			if crafting.candidates(pair,3).any(func(candidate):return candidate.recipe_id==recipe_id):
+				return pair
+	return {}
+
 func run_tests():
 	db=ContentDB.new()
 	var release=db.release_catalog;var placement=PlacementService.new(db);var crafting=CraftingService.new(db)
-	check(db.errors.is_empty() and release.characters==["armorer","archer"],"release has exactly warrior and archer selectable")
-	check(release.items.size()==76 and release.bags.size()==8 and release.recipes.size()==18,"all reviewed release definitions are registered")
-	var counts={"public":0,"armorer":0,"archer":0}
+	var roles=["armorer","archer","alchemist","gunslinger","adventurer","flame_boxer","engineer"]
+	check(db.errors.is_empty() and release.characters==roles and release.selectable_characters==roles,"release has all seven selectable professions")
+	check(release.items.size()>=76 and release.bags.size()>=8 and release.recipes.size()>=18,"release retains the reviewed minimum catalogue sizes")
+	var counts={}
 	for id in release.items:
-		var row=db.get_row("items",id);counts[row.owner_pool]+=1
-		check(row.icon_ref.begins_with("res://Art/Supplied20261102/items/"),id+": configured current icon")
+		var row=db.get_row("items",id)
+		var owner=str(row.get("owner_pool",""))
+		counts[owner]=int(counts.get(owner,0))+1
+		check(not row.is_empty() and ResourceLoader.exists(str(row.get("icon_ref",""))),id+": configured icon resolves")
 		if "elite_loot" in row.tags or "material" in row.tags:check(not row.shop_enabled,id+": restricted loot never enters ordinary shop")
-	check(counts.public>=40 and counts.armorer>=10 and counts.archer>=10,"public and exclusive pool quotas are met")
+	check(counts.get("public",0)>=40 and counts.get("armorer",0)>=10 and counts.get("archer",0)>=10,"public and exclusive pool quotas are met")
 	for role in release.characters:
 		for loadout in release.loadouts[role]:
 			for seed_value in [1337,1855,3371]:
 				var flow=GameFlow.new(db,SaveService.new(OS.get_user_data_dir().path_join("release-tests/"+loadout+str(seed_value))))
 				check(flow.new_run(role,loadout,"tutorial",seed_value,true).ok,loadout+": actual setup succeeds")
 				check(placement.validate(flow.run.build).ok,loadout+": actual starter arrangement is legal")
-				flow.skip_tutorial();flow.choose_route(0)
+				flow.skip_tutorial()
+				var route=flow.run.route_candidates.find_custom(func(node):return str(node.type).ends_with("combat"))
+				check(route>=0 and flow.choose_route(route).ok,loadout+": selects a combat route")
 				check(flow.screen_state=="SHOP_PREPARE",loadout+": first actual route enters shop")
 				for index in 5:
-					var generated=flow.shop_generator.generate(flow.run,index>0)
+					var generated=flow.shop_generator.generate(flow.run,true)
 					check(generated.ok,loadout+": seeded refresh succeeds")
-					for slot in flow.run.shop.slots:
-						check(db.release_contains("bags" if slot.kind=="bag" else "items",slot.definition_id),"new pools exclude compatibility definitions")
+					if not generated.ok:break
+					for slot in generated.shop.slots:
+						if slot.kind=="bag":
+							check(db.release_contains("bags",slot.definition_id),"shop uses the current release bag pool")
+						else:
+							var offered=db.get_row("items",str(slot.definition_id))
+							check(offered.get("owner_pool","") in ["public",role] and offered.get("shop_enabled",false) and not offered.get("crafted_only",false) and "hold" not in db.list_values(offered.get("tags","")), "ordinary shop offers only eligible public or own-class items")
+					flow.run.shop=generated.shop
+					flow.run.rng.shop=generated.rng_state
 				var snapshot_player=flow.snapshots.player(flow.run)
 				var snapshot_enemy=flow.snapshot_enemy(flow.run.current_node)
 				var a=EngineClass.new(db).simulate(snapshot_player,snapshot_enemy,35421)
@@ -42,9 +72,9 @@ func run_tests():
 		var recipe=db.get_row("recipes",id);var materials=[]
 		for row in db.rows("recipe_ingredients"):
 			if row.recipe_id==id:materials.append(row.item_id)
-		var build=build_fixture();var width=0
-		for cell in placement.local_cells(entry(materials[0],"a")):width=maxi(width,cell.x+1)
-		build.items=[entry(materials[0],"a"),entry(materials[1],"b",width,0)]
+		var build=recipe_fixture(placement,crafting,id,materials)
+		check(not build.is_empty(),id+": test finds a supported matching recipe layout")
+		if build.is_empty():continue
 		var run={"build":build,"act":3,"visit":1,"run_id":"recipe-test","next_uid":10,"pending_rewards":[]}
 		check(placement.validate(build).ok,id+": materials occupy distinct supported cells")
 		var result=crafting.execute(run,id)

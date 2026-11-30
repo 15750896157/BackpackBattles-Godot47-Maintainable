@@ -22,7 +22,7 @@ thorn_wall_elite,thorn_wall_elite_bag_2,bag_tool_roll,3,1,0
 furnace_duelist,furnace_duelist_bag_1,bag_canvas_frame,0,0,0
 furnace_duelist,furnace_duelist_bag_2,bag_guard_harness,3,1,0
 plate_warden,plate_warden_bag_1,bag_canvas_frame,0,0,0
-plate_warden,plate_warden_bag_2,bag_guard_harness,3,1,0
+plate_warden,plate_warden_bag_2,bag_guard_harness,3,1,90
 slag_breaker,slag_breaker_bag_1,bag_canvas_frame,0,0,0
 slag_breaker,slag_breaker_bag_2,bag_guard_harness,3,1,0
 coil_brewer,coil_brewer_bag_1,bag_canvas_frame,0,0,0

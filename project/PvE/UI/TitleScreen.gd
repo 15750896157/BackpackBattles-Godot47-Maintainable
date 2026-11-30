@@ -3,15 +3,15 @@ extends Control
 
 const TitleVM = preload("res://Code/Runtime/ViewModel/TitleVM.gd")
 const REF = preload("res://PvE/UI/ReferenceCanvas.gd")
+const WORKBOOK = preload("res://PvE/UI/WorkbookPageSlices.gd")
 const ART_KEYS = [
-	"title", "title_logo", "select_armorer", "select_archer", "select_alchemist",
-	"title_book", "button", "button_blue", "button_red", "settings",
+	"title", "title_logo", "select_armorer", "select_archer", "select_alchemist","select_gunslinger","select_adventurer","select_flame_boxer","select_engineer",
+	"button", "button_blue", "button_red", "settings",
 ]
 const HOVER_TINT := Color(1.08, 1.06, 1.0)
 const PRESS_TINT := Color(0.82, 0.82, 0.82)
-## Match the outline baked into the title logo, without any drop shadow.
-const TITLE_OUTLINE_COLOR := Color("5c3223")
-const TITLE_OUTLINE_SIZE := 12
+const BUTTON_OUTLINES := {"TitleStart": Color("795025"), "TitleExit": Color("24465a"), "TitleNewRun": Color("792e2c")}
+const BUTTON_OUTLINE_SIZE := 10
 
 var _model: TitleVM
 var _art: Dictionary
@@ -78,10 +78,9 @@ func _apply_bindings() -> void:
 	_background.texture = _art["title"]
 	_logo.texture = _art["title_logo"]
 	_settings.texture_normal = _art["settings"]
-	_codex.texture_normal = _art["title_book"]
-	_start.texture_normal = _art["button"]
-	_exit.texture_normal = _art["button_blue"]
-	_new_run.texture_normal = _art["button_red"]
+	WORKBOOK.apply_texture(_start,"title_start")
+	WORKBOOK.apply_texture(_exit,"title_exit")
+	WORKBOOK.apply_texture(_new_run,"title_restart")
 	for button: TextureButton in [_settings, _codex, _start, _exit, _new_run]:
 		button.disabled = false
 	_render()
@@ -92,6 +91,13 @@ func _render() -> void:
 	var state := _model.snapshot()
 	var can_continue := bool(state.can_continue)
 	var chinese := str(state.locale).begins_with("zh")
+	# The street already contains the wooden sign. Its real button supplies only the inscription.
+	_codex.texture_normal = WORKBOOK.texture("title_sign_caption_zh") if chinese else null
+	_codex.stretch_mode = TextureButton.STRETCH_SCALE
+	_codex.accessibility_name = "物品图鉴与合成库" if chinese else "Item codex and crafting"
+	var sign_caption := _codex.get_node("EnglishCaption") as Label
+	sign_caption.add_theme_font_override("font",_font)
+	sign_caption.visible = not chinese
 	_portrait.texture = _art.get("select_" + str(state.character_id)) if can_continue else null
 	_portrait.visible = can_continue
 	_new_run.visible = can_continue
@@ -105,30 +111,27 @@ func _render() -> void:
 func _set_caption(button: TextureButton, caption: String) -> void:
 	var label: Label = button.get_node("Caption")
 	label.add_theme_font_override("font", _font)
-	var size := 48
+	var size := 46
 	while size > 16:
 		var width := _font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if width <= label.size.x - 8 and _font.get_height(size) <= label.size.y:
 			break
 		size -= 1
-	var snapped := int(REF.font_step(size))
-	label.add_theme_font_size_override("font_size", snapped if snapped <= size else size)
-	label.add_theme_color_override("font_outline_color", TITLE_OUTLINE_COLOR)
-	label.add_theme_constant_override("outline_size", TITLE_OUTLINE_SIZE)
+	label.add_theme_font_size_override("font_size", REF.font_step(size))
+	label.add_theme_color_override("font_color", Color("fff3dd"))
+	label.add_theme_color_override("font_outline_color", BUTTON_OUTLINES[String(button.name)])
+	label.add_theme_constant_override("outline_size", BUTTON_OUTLINE_SIZE)
 	label.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 	label.add_theme_constant_override("shadow_offset_x", 0)
 	label.add_theme_constant_override("shadow_offset_y", 0)
 	label.text = caption
 	REF.center_label(label)
 	button.set_meta("action_caption", caption)
+	button.accessibility_name = caption
+	WORKBOOK.match_caption(button,label)
 
 func _hover(button: TextureButton, color: Color) -> void:
-	var previous: Variant = button.get_meta("reference_feedback", null) if button.has_meta("reference_feedback") else null
-	if previous is Tween and previous.is_valid():
-		previous.kill()
-	var tween := button.create_tween().set_ignore_time_scale(true)
-	button.set_meta("reference_feedback", tween)
-	tween.tween_property(button, "modulate", color, 0.1)
+	REF.feedback(button, color)
 
 func _set_press_tint(button: TextureButton, color: Color) -> void:
 	button.self_modulate = color

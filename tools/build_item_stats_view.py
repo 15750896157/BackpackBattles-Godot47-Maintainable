@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "project"
 TABLES = PROJECT / "PvE/Rules/content/tables"
-VIEW = ROOT.parent / "报告/04_重构与优化/物品数值统一视图_20261118.json"
+VIEW = ROOT / "docs/物品数值统一视图_20261118.json"
 FORMAT = "backpack-pve-item-stats-view"
 
 

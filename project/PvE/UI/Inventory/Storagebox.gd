@@ -40,8 +40,8 @@ func getStorageRect2():
 func hasPosition(pos):
 	return getStorageRect().has_point(pos)
 
-func isHovered():
-	return load("res://Code/Runtime/Behavior/Features/Interface/StorageboxBehavior.gd").isHovered(self)
+func isHovered(pointer: Vector2 = Vector2.INF):
+	return load("res://Code/Runtime/Behavior/Features/Interface/StorageboxBehavior.gd").isHovered(self, pointer)
 
 func getItems():
 	return items
@@ -64,6 +64,8 @@ func removeItem(item):
 	emit_signal("item_removed", item)
 
 func onShopClose():
+	var locked_slots := get_node_or_null("UnavailableStorageSlots") as Node2D
+	if locked_slots != null: locked_slots.hide()
 	for item in items:
 		item.makeNonRigidBody()
 		Util.reparentNode(item, self)

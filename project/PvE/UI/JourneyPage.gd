@@ -79,18 +79,70 @@ func show_page(node:Dictionary={},phase:int=1):
 		var snapshot=owner.detail_views.enemy_snapshot(selected);var phases=ui.row()
 		for entry in snapshot.get("boss_phases",[]):ui.segment(phases,str(entry.phase),func():show_page(selected,int(entry.phase)),int(entry.phase)==phase)
 		owner.detail_views.grid(owner.enemy_build(selected,phase),owner.popup_content)
-func ability_text(node:Dictionary)->String:
+func intel_information(node:Dictionary, parent:Control, bounds:Rect2):
+	var snapshot:Dictionary = owner.detail_views.enemy_snapshot(node)
+	if not snapshot.get("ok",false):return
+	var scroll := ScrollContainer.new()
+	scroll.position = bounds.position
+	scroll.size = bounds.size
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.focus_mode = Control.FOCUS_ALL
+	scroll.set_meta("enemy_intel_scroll",true)
+	scroll.tooltip_text = ui.words("滚动查看完整情报","Scroll for full intel")
+	parent.add_child(scroll)
+	var column:VBoxContainer = ui.column(scroll)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation",33)
+	var stats:Dictionary = snapshot.base_stats
+	var header = ui.words("生命 %.1f·耐力 %.1f·耐力恢复\n%.1f / 秒","Health %.1f · Stamina %.1f · Recovery %.1f / s") % [stats.max_health,stats.stamina_max,stats.stamina_regen]
+	var summary = owner.label(header+"\n"+intel_tags(node),column,21)
+	summary.name = "IntelSummary"
+	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var rules = owner.label(intel_rules(node,true),column,22)
+	rules.name = "IntelRules"
+	var inset := StyleBoxEmpty.new()
+	inset.content_margin_left = 8
+	rules.add_theme_stylebox_override("normal",inset)
+	rules.visible = not rules.text.is_empty()
+	var chinese:bool = TranslationServer.get_locale().begins_with("zh")
+	var ink := FontVariation.new()
+	ink.base_font = load("res://Art/WorkbookPageSlices/intel_ink.fnt")
+	var fallback := preload("res://PvE/UI/BookReferenceSlices.gd").book_font().duplicate() as FontVariation
+	fallback.variation_transform = Transform2D.IDENTITY.scaled(Vector2(0.75,0.75))
+	ink.fallbacks = [fallback]
+	var rule_ink := ink.duplicate() as FontVariation
+	rule_ink.base_font = load("res://Art/WorkbookPageSlices/intel_rules_ink.fnt")
+	for label in [summary,rules]:
+		if chinese:
+			label.set_meta("intel_font",ink if label == summary else rule_ink)
+			label.add_theme_font_size_override("font_size",roundi(30.0 * float(owner.preferences.values.ui_scale)))
+		label.set_meta("book_light_ink",true)
+		label.add_theme_color_override("font_color",Color("2d2118"))
+		label.add_theme_constant_override("line_spacing",0 if label == summary else -1)
+
+func intel_tags(node:Dictionary)->String:
 	var boss=str(node.get("boss_id",""))
 	var data=owner.db.get_row("bosses",boss) if not boss.is_empty() else owner.db.get_row("enemy_builds",str(node.get("enemy_id","")))
 	var lines:Array[String]=[]
-	for pair in [["threat_tags","⚔"],["weakness_tags","◎"]]:
+	for pair in [["threat_tags",ui.words("主要威胁","Main threats")],["weakness_tags",ui.words("弱点","Weaknesses")]]:
 		var terms:Array[String]=[]
 		for id in owner.db.list_values(data.get(pair[0],"")):terms.append(owner.detail_views.tag_name(id))
-		if not terms.is_empty():lines.append(pair[1]+"  "+" / ".join(terms))
+		if not terms.is_empty():lines.append(pair[1]+ui.words("·"," · ")+" / ".join(terms))
+	return "\n".join(lines)
+
+func ability_text(node:Dictionary)->String:
+	return "\n\n".join([intel_tags(node),intel_rules(node)].filter(func(value):return not value.is_empty()))
+
+func intel_rules(node:Dictionary, intel_layout:bool=false)->String:
+	var boss=str(node.get("boss_id",""))
+	var data=owner.db.get_row("bosses",boss) if not boss.is_empty() else owner.db.get_row("enemy_builds",str(node.get("enemy_id","")))
+	var lines:Array[String]=[]
 	for id in owner.db.list_values(node.get("affix_ids",node.get("affix_id",data.get("affix_id","")))):
 		var affix=owner.db.get_row("encounter_affixes",id)
 		if not affix.is_empty():lines.append(owner.detail_views.rules.affix(affix,TranslationServer.get_locale()))
-	if not boss.is_empty():lines.append(owner.detail_views.rules.boss(boss,TranslationServer.get_locale(),str(owner.flow.run.get("difficulty_id","standard"))))
+	if not boss.is_empty():lines.append(owner.detail_views.rules.boss(boss,TranslationServer.get_locale(),str(owner.flow.run.get("difficulty_id","standard")),intel_layout))
 	return "\n\n".join(lines)
 func inline_intel(node:Dictionary,parent:Node,compact:bool=true):
 	ui.clear(parent)

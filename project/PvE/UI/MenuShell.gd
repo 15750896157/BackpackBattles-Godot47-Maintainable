@@ -42,7 +42,6 @@ func open_canvas(page: String, title: String, template: PackedScene = null) -> C
 	_stash_under()
 	open(page,title)
 	clear(owner.menu_header); clear(owner.menu_nav)
-	if owner.transitions.popup_tween != null and owner.transitions.popup_tween.is_valid(): owner.transitions.popup_tween.kill()
 	owner.panel.position = Vector2.ZERO; owner.panel.size = Vector2(1920,1080)
 	owner.panel.modulate = Color.WHITE
 	owner.modal_shield.modulate = Color.WHITE

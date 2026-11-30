@@ -14,7 +14,7 @@ static func isTilePotentialSpace(subject: Receiver, tile):
 			tile == subject.Tile.HoveredFail_Bag)
 
 static func canAddBag(subject: Receiver, bag, checkCollisions):
-	if bag.pve_is_view(): return Expedition.bridge.preview(bag).ok
+	if bag.pve_is_view(): return Expedition.bridge.preview(bag, false).ok
 	var extensionPoints = bag.getExtensionPoints()
 	var cells = subject.getCellsForGlobalPositions(extensionPoints)
 	if checkCollisions:

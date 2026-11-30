@@ -1,6 +1,6 @@
 extends RefCounted
 const REF = preload("res://PvE/UI/ReferenceCanvas.gd")
-const KEYS = ["title","title_logo","select_armorer","select_archer","select_alchemist","title_book","button","button_blue","button_red","settings"]
+const KEYS = ["title","title_logo","select_armorer","select_archer","select_alchemist","select_gunslinger","select_adventurer","select_flame_boxer","select_engineer","title_book","button","button_blue","button_red","settings"]
 
 static func saved_run() -> Dictionary:
 	var saved = Expedition.flow.saves.load_save("run")

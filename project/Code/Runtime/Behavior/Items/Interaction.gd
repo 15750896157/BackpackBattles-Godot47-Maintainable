@@ -1,6 +1,14 @@
 extends RefCounted
 ## Domain behavior. Scene state and overridable API remain on the typed subject.
 const Receiver = preload("res://Art/Items/Item.gd")
+const FITTED_DRAG_DIRECTIONS := {
+	"buckler": [0],
+	"clockwork_spring": [0],
+	"ember_stone": [1],
+	"expedition_twin_current": [0, 1],
+	"supply_blood_crystal_necklace": [0],
+}
+const PICKUP_SPRITE_LIFT_SECONDS := 0.1
 
 static func _process(subject: Receiver, delta: float) -> void :
 
@@ -38,7 +46,8 @@ static func _process(subject: Receiver, delta: float) -> void :
 
 		Sound.itemMovePlayer.volume_db = linear_to_db(clamp((subject.momentumStrength - 20) / 100.0, 0, 1) * (0.5 + 0.1 * subject.getNumCells()))
 
-		if subject.draggedInsideItems.is_empty():
+		# Keep matched multi-cell art aligned with its drag preview.
+		if subject.draggedInsideItems.is_empty() and not subject.get_meta("pve_fixed_backpack_art", false):
 			var mainDif
 			if abs(dif.x) > abs(dif.y):
 				mainDif = dif.length() * sign(dif.x)
@@ -71,6 +80,9 @@ static func _process(subject: Receiver, delta: float) -> void :
 				subject.rotateLeft()
 				subject.mouseWheelRotationReadyTime = Util.time + 0.1
 
+		var fitted_directions := fitted_drag_directions(subject)
+		if not fitted_directions.is_empty():
+			update_fitted_drag_sprite(subject, fitted_directions)
 		subject.previewCellCollision()
 
 	elif subject.placed and Game.state != Game.State.Combat and not Game.SELECTING:
@@ -148,6 +160,35 @@ static func dragCenterOffset(subject: Receiver) -> Vector2:
 		return subject.global_transform * bounds.get_center() - subject.global_position
 	return Vector2.ZERO
 
+static func fitted_drag_directions(subject: Receiver) -> Array:
+	return FITTED_DRAG_DIRECTIONS.get(subject.get_meta("pve_definition_id", ""), [])
+
+static func update_fitted_drag_sprite(subject: Receiver, directions: Array) -> void:
+	var base_position: Vector2 = subject.get_meta("pve_sprite_position")
+	var elapsed: float = subject.shadowTween.get_total_elapsed_time()
+	var lift := lerpf(1.0, 1.1, clampf(elapsed / PICKUP_SPRITE_LIFT_SECONDS, 0.0, 1.0))
+	if subject.getFaceDirection() not in directions:
+		subject.sprite.position = base_position
+		subject.setSpriteScale(subject.spriteScale * lift)
+		return
+
+	# Fit the visible sprite around its visual center, leaving room for the
+	# softened texture edge and any tilt from pointer movement.
+	var bounds: Rect2 = subject.get_meta("pve_visual_bounds")
+	var anchor: Vector2 = subject.get_meta("pve_anchor")
+	var size: Vector2 = subject.get_meta("pve_size")
+	var center := bounds.get_center()
+	var room := (center - anchor).min(anchor + size - center) - Vector2.ONE
+	var half_size := bounds.grow(3.0).size * 0.5
+	var angle: float = subject.sprite.rotation
+	var cos_angle := absf(cos(angle))
+	var sin_angle := absf(sin(angle))
+	var rotated_half := Vector2(half_size.x * cos_angle + half_size.y * sin_angle,
+		half_size.x * sin_angle + half_size.y * cos_angle)
+	var fit := minf(lift, minf(room.x / maxf(1.0, rotated_half.x), room.y / maxf(1.0, rotated_half.y)))
+	subject.setSpriteScale(subject.spriteScale * fit)
+	subject.sprite.position = center + (base_position - center).rotated(angle) * fit
+
 static func rotateTo(subject: Receiver, targetRotation, duration):
 	subject.rotationTween = Util.refreshTween(subject.rotationTween)
 	subject.rotationTween.set_process_mode(Tween.TWEEN_PROCESS_IDLE)
@@ -222,7 +263,6 @@ static func respondToHover(subject: Receiver):
 
 			var ownerType_ = subject.getEffectiveOwnerType()
 			var inventory_ = subject.getInventory()
-			var reference_shop: bool = ownerType_ == subject.Owner.Shop and subject.has_meta("pve_definition_id") and Expedition.active and Expedition.db.release_run(Expedition.flow.run)
 
 			match ownerType_:
 				subject.Owner.Shop:
@@ -280,10 +320,11 @@ static func respondToHover(subject: Receiver):
 
 			Game.tooltipsNode.add_child(subject.tooltip)
 			subject.tooltip.setItem(subject)
-			if reference_shop:
-				# The reference places the parchment above the right-hand workspace.
-				tooltipPos = Vector2(1173 - toolsize.x - subject.tooltip.MARGIN,213)
-				subject.tooltip.forceUpdatePosition(tooltipPos, toolsize, ToolTip.Alignment.Top)
+			if subject.pve_is_view() and Expedition.flow.screen_state == "SHOP_PREPARE":
+				Expedition.flow.mark_tutorial("open_item_details")
+			if subject.pve_is_view() and (ownerType_ == subject.Owner.PlayerInventory or (ownerType_ == subject.Owner.Shop and Game.state == Game.State.Shop)):
+				var preferred := Vector2(1173,213) if ownerType_ == subject.Owner.Shop else Vector2(42,215)
+				subject.tooltip.place_beside_item(subject,preferred)
 			else:
 				subject.tooltip.forceUpdatePosition(tooltipPos, toolsize)
 
@@ -476,8 +517,12 @@ static func hover(subject: Receiver):
 static func pickup(subject: Receiver, pickupType):
 	var pve_inside: Array = []
 	if subject.pve_is_view():
+		if subject.has_meta("pve_pick_pointer"):
+			subject.remove_meta("pve_pick_pointer")
 		subject.set_meta("pve_drag_layout", true)
+		subject.set_meta("pve_group_drag", pickupType == subject.PickupType.MultiSelect)
 		Expedition.bridge.fit_native_visual(subject, false)
+		Expedition.flow.mark_tutorial("pick_up_item")
 		subject.set_meta("pve_grid_navigation", false)
 		if subject.isBag() and subject.ownerType == subject.Owner.PlayerInventory:
 			pve_inside = Expedition.bridge.bag_contents(subject)
@@ -549,8 +594,8 @@ static func pickup(subject: Receiver, pickupType):
 	Util.killTween(subject.shadowTween)
 	subject.shadowTween = subject.create_tween().set_parallel(true)
 	subject.shadowTween.tween_property(subject, "shadowOffset", subject.shadowOffset_dragged, 0.1)
-	if not subject.isBag():
-		subject.shadowTween.tween_property(subject.sprite, subject.getScaleProp(), subject.spriteScale * 1.1, 0.1)
+	if not subject.isBag() and not subject.get_meta("pve_fixed_backpack_art", false) and fitted_drag_directions(subject).is_empty():
+		subject.shadowTween.tween_property(subject.sprite, subject.getScaleProp(), subject.spriteScale * 1.1, PICKUP_SPRITE_LIFT_SECONDS)
 
 	subject.z_index = 20
 
@@ -572,6 +617,8 @@ static func reactToDropResult(subject: Receiver, result):
 		return
 
 	subject.dragged = false
+	if not fitted_drag_directions(subject).is_empty():
+		subject.sprite.position = subject.get_meta("pve_sprite_position")
 	subject.dropFrame = Util.frameCounter
 	Util.killTween(subject.shadowTween)
 	subject.shadowTween = subject.create_tween().set_parallel(true)

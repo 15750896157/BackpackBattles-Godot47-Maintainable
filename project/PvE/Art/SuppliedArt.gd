@@ -8,10 +8,29 @@ const ITEMS = ["utility_knife", "iron_sword", "broad_axe", "heavy_cleaver", "hun
 const UI = ["merchant", "table", "shelf", "storage_mat", "sell", "refresh", "price", "sale", "codex", "journey", "battle", "name", "plate1", "plate2", "plate3", "health", "stamina", "play", "pause", "settings", "timeline_base", "timeline_fill", "shadow", "cell", "cell_empty", "cell_slot", "bag9", "hand", "title", "button", "button_blue", "button_red", "camp", "selection"]
 const STATUS = {"Poison":"poison", "Heat":"burn", "Vampirism":"lifesteal", "Spikes":"spikes", "Block":"armor", "Empower":"resistance"}
 
+static func display_item_path(id: String) -> String:
+	var silhouette := preload("res://PvE/Art/FootprintPresentation.gd").silhouette_path(id)
+	return item_path(id) if silhouette.is_empty() else silhouette
+
+const REVIEWED_ART := {
+	"clockwork_spring": "res://Art/Supplied20261126/items/review_20261130/clockwork_spring.res",
+	"expedition_foundry_splitter": "res://Art/Supplied20261126/items/review_20261130/expedition_foundry_splitter.res",
+	"expedition_pale_pledge": "res://Art/Supplied20261126/items/review_20261130/expedition_pale_pledge.res",
+	"expedition_sealed_note": "res://Art/Supplied20261126/items/review_20261130/expedition_sealed_note.res",
+	"field_manual": "res://Art/Supplied20261126/items/review_20261130/field_manual.res",
+}
+
 static func item_path(id: String) -> String:
+	if REVIEWED_ART.has(id): return REVIEWED_ART[id]
+	var bag_image := bag_image_override(id)
+	if not bag_image.is_empty(): return bag_image
 	return CURRENT.item_path(id)
 
+static func bag_image_override(id: String) -> String:
+	return ROOT + "bags/bag_release_weapon.png" if id == "bag_release_weapon" else ""
+
 static func ui_path(key: String) -> String:
+	if key == "title": return "res://Art/WorkbookPageSlices/title_street.png"
 	if key in CURRENT.LATEST_UI:return CURRENT.LATEST+key+".png"
 	if key in CURRENT.REFRESH_UI:return CURRENT.REFRESH+"ui/"+key+".png"
 	if CURRENT.UI.has(key):return ROOT+CURRENT.UI[key]

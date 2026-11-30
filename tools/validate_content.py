@@ -134,7 +134,9 @@ stat_definitions source_metric telemetry_metrics'''
         if release.get('chapters')!=3:fail('冻结D02：首发采用三章')
         for role in release.get('characters',[]):
             ids=release.get('loadouts',{}).get(role,[])
-            if len(ids)!=2 or any(by('character_loadouts').get(i,{}).get('character_id')!=role for i in ids):fail(role+'：必须有两套合法新版起手配置')
+            expected_count = release.get('loadout_counts', {}).get(role, 2)
+            if expected_count not in (1, 2) or len(ids) != expected_count or len(set(ids)) != len(ids) or any(by('character_loadouts').get(i, {}).get('character_id') != role for i in ids):
+                fail(f'{role}：必须有 {expected_count} 套合法新版起手配置')
     frozen={'difficulty_levels':8,'enemy_builds':30,
       'bosses':3,'boss_phases':6,'events':12,'reward_tables':5,'reward_entries':20,
       'tutorial_steps':16,'achievements':20,'telemetry_metrics':24,'stat_definitions':19,'rest_actions':2}

@@ -22,7 +22,8 @@ const UI={
 	"route_card":"ui/ui_route_card.png","route_motif":"ui/ui_route_motif.png","route_tab":"ui/ui_route_tab.png","route_tab_danger":"ui/ui_route_tab_danger.png","route_tab_elite":"ui/ui_route_tab_elite.png","route_threat":"ui/ui_route_threat.png","route_warning":"ui/ui_route_warning.png",
 	"book_cover":"ui/ui_book_cover.png","book_pages":"ui/ui_book_pages.png","bookmark_blue":"ui/ui_bookmark_blue.png","bookmark_purple":"ui/ui_bookmark_purple.png","bookmark_gold":"ui/ui_bookmark_gold.png","bookmark_red":"ui/ui_bookmark_red.png","bookmark_green":"ui/ui_bookmark_green.png",
 	"select_armorer":"actors/actor_warrior.png","select_archer":"actors/actor_archer.png","select_alchemist":"actors/actor_mage.png",
-	"title":"bg/bg_main_menu.png","selection":"bg/bg_interior_lodge.png",
+	"select_gunslinger":"actors/actor_gunslinger.png","select_adventurer":"actors/actor_adventurer.png","select_flame_boxer":"actors/actor_flame_boxer.png","select_engineer":"actors/actor_engineer.png",
+	"selection":"bg/bg_interior_lodge.png",
 	"button":"ui/ui_button_frame_yellow.png","button_blue":"ui/ui_button_frame_blue.png",
 	"hand":"ui/ui_hand_hint.png","title_book":"ui/ui_codex_sign.png",
 	"loading_base":"ui/ui_journey_frame.png","loading_fill":"ui/ui_journey_fill.png","loading_icon":"ui/ui_journey_emblem.png",
@@ -38,6 +39,7 @@ const UI={
 	"health":"hud/hud_label_health.png","stamina":"hud/hud_label_stamina.png","plate1":"hud/hud_plate_life.png","plate2":"hud/hud_plate_status.png","plate3":"hud/hud_plate_stamina.png",
 	"settings":"hud/hud_icon_settings.png","timeline_base":"hud/hud_timeline_base.png","timeline_fill":"hud/hud_timeline_fill.png",
 }
+const NEW_HEROES={"gunslinger":"actor_gunslinger","adventurer":"actor_adventurer","flame_boxer":"actor_flame_boxer","engineer":"actor_engineer"}
 const ACTORS={"armorer":"actor_warrior","archer":"actor_archer","alchemist":"actor_mage","goblin":"enemy_goblin","bat":"enemy_bat","skeleton":"enemy_skeleton","mummy":"enemy_mummy","snake":"enemy_snake","lava_snail":"enemy_lava_snail","moss_golem":"enemy_moss_golem","hermit_crab":"enemy_hermit_crab","sand_lizard":"enemy_sand_lizard","lava_golem":"enemy_lava_golem","werewolf":"enemy_werewolf","antlion":"enemy_antlion","boss":"boss_generic","final_boss":"boss_final"}
 const STATUS={"poison":"poison","burn":"burn","armor":"armor","lifesteal":"lifesteal","spikes":"thorns","resistance":"resist","stamina_regen":"stamina_regen","cooldown":"cooldown"}
 const ITEMS={
@@ -54,15 +56,32 @@ static func item_path(id:String)->String:
 		var configured=str(Expedition.db.get_row("items",id).get("icon_ref",""))
 		if configured.begins_with(ROOT) or configured.begins_with("res://Art/Supplied20261126/"):return configured
 	return ROOT+"items/item_"+ITEMS[id]+".png" if ITEMS.has(id) else ""
+const WORKBOOK_ENEMY_PREFIX := "workbook_enemy/"
+const WORKBOOK_ENEMY_ROOT := "res://Art/Supplied20261102/actors/workbook/"
+
+static func is_workbook_enemy(key: String) -> bool:
+	return key.begins_with(WORKBOOK_ENEMY_PREFIX)
+
+static func workbook_enemy_key(node: Dictionary) -> String:
+	var id := str(node.get("boss_id", "")) if node.get("type") == "boss" else str(node.get("enemy_id", ""))
+	if id.is_empty(): return ""
+	var key := WORKBOOK_ENEMY_PREFIX + id
+	return key if ResourceLoader.exists(actor_path(key), "Texture2D") else ""
+
 static func actor_path(key:String)->String:
+	if is_workbook_enemy(key): return WORKBOOK_ENEMY_ROOT + key.trim_prefix(WORKBOOK_ENEMY_PREFIX) + ".png"
+	if NEW_HEROES.has(key):return ROOT+"actors/"+NEW_HEROES[key]+".png"
 	if key=="fire_knight":return LATEST+"fire_knight.png"
 	if key in REFRESH_ACTORS:return REFRESH+"actors/enemy_"+key+".png"
 	return ROOT+"actors/"+str(ACTORS.get(key,"enemy_skeleton"))+".png"
 static func status_path(key:String)->String:
 	return ROOT+"status/status_"+str(STATUS.get(key,key))+".png"
 static func shop_actor_path(key:String)->String:
+	if NEW_HEROES.has(key):return actor_path(key)
 	return ROOT+"shop/shop_hero_"+str({"armorer":"warrior","archer":"archer","alchemist":"mage"}.get(key,"warrior"))+".png"
 static func enemy_key(node:Dictionary)->String:
+	var workbook_key := workbook_enemy_key(node)
+	if not workbook_key.is_empty(): return workbook_key
 	if node.get("type","")=="boss":
 		# 每个 Boss 使用独立立绘，避免所有章节共用同一张通用 Boss 图导致名称与形象不符。
 		match str(node.get("boss_id","")):
@@ -85,6 +104,7 @@ static func enemy_key(node:Dictionary)->String:
 		"counter_wall":return "hermit_crab"
 	return "sand_lizard" if chapter==2 else "skeleton"
 static func enemy_variant(node:Dictionary)->Dictionary:
+	if not workbook_enemy_key(node).is_empty(): return {"tint": Color.WHITE}
 	# Presentation only: distinguish shared silhouettes by tint without changing
 	# combat data, global RNG, contour or facing direction. 立绘尺寸保持贴图原始大小。
 	var enemy=Expedition.db.get_row("enemy_builds",str(node.get("enemy_id","")))

@@ -7,6 +7,14 @@ const sawFrames = [
 	preload("res://Art/Items/Exclusive/Sprites/Chainsaw3.png")
 ]
 
+const expeditionSawFrames = [
+	sawFrames[0],
+	preload("res://Art/Supplied20261126/items/approved_effects/chain_blade/drag_frame_1.png"),
+	preload("res://Art/Supplied20261126/items/approved_effects/chain_blade/drag_frame_2.png"),
+	preload("res://Art/Supplied20261126/items/approved_effects/chain_blade/drag_frame_3.png"),
+]
+const expeditionSawAnimation = preload("res://Art/Supplied20261126/items/approved_effects/chain_blade/combat_animation.tscn")
+
 const pickupSound = preload("res://Audio/Sound/Chainsaw.ogg")
 const sawSpeed: = 8.0
 
@@ -46,8 +54,40 @@ func drop():
 func setSawTexture():
 	sawFrame += 1
 	sawFrame %= 4
-	sprite.texture = sawFrames[sawFrame]
+	if _uses_expedition_saw_frames():
+		# All four frames have the same canvas and silhouette as the fitted icon.
+		sprite.texture = expeditionSawFrames[sawFrame]
+		updateShadowTexture()
+		return
+	var frame: Texture2D = sawFrames[sawFrame]
+	if not pve_is_view() or not Expedition.bridge.apply_chain_blade_frame(self, frame):
+		sprite.texture = frame
 	updateShadowTexture()
+
+func _uses_expedition_saw_frames() -> bool:
+	return pve_is_view() and get_meta("pve_definition_id", "") == "chain_blade"
+
+func createAnimation():
+	if not _uses_expedition_saw_frames():
+		return super.createAnimation()
+	var clip = load("res://Code/Runtime/Behavior/Items/AnimationAndEffects.gd").createAnimation(self, expeditionSawAnimation)
+	if not clip.has_meta("expedition_frames_configured"):
+		var player: AnimationPlayer = clip.get_node("AnimationPlayer")
+		var library := player.get_animation_library("").duplicate() as AnimationLibrary
+		var swing := library.get_animation("Chainsaw").duplicate() as Animation
+		var track := swing.find_track(NodePath("Sprite2D:texture"), Animation.TYPE_VALUE)
+		for key in swing.track_get_key_count(track):
+			var original: Texture2D = swing.track_get_key_value(track, key)
+			var index: int = sawFrames.find(original)
+			if index >= 0:
+				swing.track_set_key_value(track, key, expeditionSawFrames[index])
+		library.remove_animation("Chainsaw")
+		library.add_animation("Chainsaw", swing)
+		player.remove_animation_library("")
+		player.add_animation_library("", library)
+		clip.set_meta("expedition_frames_configured", true)
+	clip.get_node("Sprite2D").texture = expeditionSawFrames[1]
+	return clip
 
 func onChargeReceived(_charge):
 	if numCharges == 1:

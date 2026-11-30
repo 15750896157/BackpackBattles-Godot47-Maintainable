@@ -101,6 +101,25 @@ func run_tests():
 		check(registry.index_for_art_key(str(role_id)) >= 0, "selectable character maps into registry: " + str(role_id))
 		check(Expedition.db.starting_loadouts(str(role_id)).size() > 0, "selectable character has loadouts: " + str(role_id))
 
+	for role in selectable:
+		check(Game.isClassUnlocked(registry.index_for_art_key(role)), "selectable hero is unlocked: " + str(role))
+	var ranger = Game.Classes_Full.Ranger
+	var previous_class = Game.curClass
+	var previous_selected = Game.persistent["selectedClass"]
+	var previous_random = Game.persistent["lastRandomClass"]
+	Game.curClass = ranger
+	Game.persistent["selectedClass"] = ranger
+	Game.persistent["lastRandomClass"] = Game.Classes_Full.Berserker
+	check(Game.getSelectedClass() == ranger, "saved archer selection is retained")
+	check(ranger in Game.getClassesForRandom(), "archer is eligible for random selection")
+	check(Game.isClassUnlockedStuffed(1 << ranger), "archer item class mask is unlocked")
+	var wardrobe = preload("res://Code/Runtime/ViewModel/WardrobeVM.gd").new(Game, SkinBook)
+	check(not wardrobe.snapshot().selected.is_empty(), "wardrobe opens archer equipment slots")
+	Game.curClass = previous_class
+	Game.persistent["selectedClass"] = previous_selected
+	Game.persistent["lastRandomClass"] = previous_random
+	var watch_name = Expedition.t("item.supply_copper_watch.name")
+	check(watch_name in Game.getPveClassDescription(registry.index_for_art_key("engineer")), "engineer description names the equipped watch")
 	finish()
 
 func finish():

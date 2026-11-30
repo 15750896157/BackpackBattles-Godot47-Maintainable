@@ -208,7 +208,43 @@ func check_volumes(expected: Dictionary):
 	check(AudioServer.get_bus_send(AudioServer.get_bus_index("SFX")) == &"PvEUI", "legacy SFX routes through UI volume")
 	check(AudioServer.get_bus_send(AudioServer.get_bus_index("Voice")) == &"PvECombat", "native voice routes through combat volume")
 
+func check_cursor_scale(label: String):
+	var source_size := Vector2i(252, 256)
+	var scale := get_viewport().get_final_transform().get_scale()
+	var physical_size := Vector2i((Vector2(source_size) * minf(scale.x, scale.y)).round())
+	var use_canvas := maxi(physical_size.x, physical_size.y) > 256
+	var texture_size := source_size if use_canvas else physical_size
+	for index in range(Game.CursorTypes.VSIZE):
+		check(Game.cursors[index].get_size() == source_size and Vector2i(Game.scaledCursors[index].get_size()) == texture_size, label + ": hand image and scale for state " + str(index))
+		var hotspot := Vector2(17, 21) * Vector2(texture_size) / Vector2(252, 256)
+		check(Game.getCursorOffset(index).is_equal_approx(hotspot), label + ": scaled hotspot for state " + str(index))
+	check(is_instance_valid(Game.softwareCursor) == use_canvas, label + ": cursor renderer follows available texture size")
+	check((Input.get_mouse_mode() == Input.MOUSE_MODE_HIDDEN) == use_canvas, label + ": only one cursor is visible")
+	if use_canvas and is_instance_valid(Game.softwareCursor):
+		var sprite: Sprite2D = Game.softwareCursor.get_node("Cursor/Sprite2D")
+		check(sprite.is_visible_in_tree() and Vector2i(sprite.texture.get_size()) == source_size, label + ": visible canvas cursor uses the original source")
+
+func check_fullscreen_cursor():
+	Expedition.menus.settings.show_page("general")
+	await frames()
+	check_cursor_scale("windowed cursor")
+	var full: Button = Expedition.panel.find_child("Fullscreen", true, false)
+	check(full != null, "settings exposes the fullscreen button")
+	if full == null: return
+	full.pressed.emit()
+	check(await wait_for(func(): return DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN), "settings enters fullscreen")
+	await frames(8)
+	check_cursor_scale("fullscreen cursor")
+	var windowed: Button = Expedition.panel.find_child("Windowed", true, false)
+	check(windowed != null, "settings exposes the return to windowed button")
+	if windowed == null: return
+	windowed.pressed.emit()
+	check(await wait_for(func(): return DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED), "settings returns to windowed")
+	await frames(8)
+	check_cursor_scale("restored windowed cursor")
+
 func run_write():
+	await check_fullscreen_cursor()
 	var initial_defaults = preferences.values.duplicate(true)
 	var default_actions = {}
 	for action in preferences.defaults: default_actions[action] = bindings(action)

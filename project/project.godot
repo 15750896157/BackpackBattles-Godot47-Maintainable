@@ -25,10 +25,11 @@ config/local_services=true
 
 [audio]
 
-buses/default_bus_layout="uid://csuum7oc6bqgu"
+buses/default_bus_layout="res://Code/Utility/default_bus_layout.tres"
 
 [autoload]
 
+VisualEffects="*res://PvE/Art/VisualEffects.gd"
 ShaderClock="*res://Code/Compatibility/ShaderClock.gd"
 FontSizeBinder="*res://Code/Compatibility/FontSizeBinder.gd"
 LocalServices="*res://Code/LocalServices/LocalStore.gd"
@@ -75,8 +76,6 @@ window/size/viewport_height=1080
 window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
-mouse_cursor/custom_image="res://Art/Assets/Cursor/Cursor_default_small.png"
-mouse_cursor/custom_image_hotspot=Vector2(17, 21)
 
 [editor_plugins]
 

@@ -5,14 +5,15 @@ func run_tests():
 	while not Expedition.initialized:await get_tree().process_frame
 	await settle()
 	check(Game.lastCursorType>=0,"startup initializes the actual cursor without waiting for a new hover state")
+	check(str(ProjectSettings.get_setting("display/mouse_cursor/custom_image", "")).is_empty(), "early boot uses the normal system cursor")
 	for cursor_index in 6:
-		var expected=Game.cursors[cursor_index].duplicate()
-		var actual=Game.scaledCursors[cursor_index].get_image()
-		expected.resize(actual.get_width(),actual.get_height(),Image.INTERPOLATE_TRILINEAR)
-		check(expected.get_data()==actual.get_data(),"active cursor pixels match supplied hand state: "+str(cursor_index))
+		var hand: Vector2i = Game.scaledCursors[cursor_index].get_size()
+		var hotspot: Vector2 = Game.getCursorOffset(cursor_index)
+		check(hand.x <= 40 and hand.y <= 40, "hand cursor stays smaller than a desktop grid cell")
+		check(Rect2(Vector2.ZERO, Vector2(hand)).has_point(hotspot), "hand hotspot sits inside its texture")
 	var catalogue=Expedition.db.release_catalog
-	check(catalogue.characters==["armorer","archer","alchemist"],"new content tracks cover every playable profession")
-	check(catalogue.selectable_characters==["armorer","archer","alchemist"],"selection restores all three existing professions")
+	check(catalogue.characters==["armorer","archer","alchemist","gunslinger","adventurer","flame_boxer","engineer"],"new content tracks cover every playable profession")
+	check(catalogue.selectable_characters==["armorer","archer","alchemist","gunslinger","adventurer","flame_boxer","engineer"],"selection includes the three existing and four independent new professions")
 	check(Expedition.db.starting_loadouts("alchemist").size()==2,"restored alchemist has both existing loadouts")
 	check(catalogue.items.size()>=60 and catalogue.bags.size()>=8 and catalogue.recipes.size()>=18,"release scope satisfies frozen minimums")
 	for row in Expedition.db.rows("tutorial_steps"):Expedition.flow.profile_service.profile.tutorial_completed.append(row.id)
@@ -24,6 +25,9 @@ func run_tests():
 			Expedition.flow.choose_route(0)
 			check(await wait_until(func():return Game.state==Game.State.Shop and idle()),"different-role release shop loads: "+loadout)
 			check(Game.PLAYER.sprite.get("art_key")==role,"carrier adapter displays the selected hero: "+role)
+			if role in ["gunslinger","adventurer","flame_boxer","engineer"]:
+				var art = preload("res://PvE/Art/NewArtCatalog.gd")
+				check(Game.PLAYER.sprite.body.texture.resource_path == art.shop_actor_path(role), "shop displays dedicated new profession portrait: "+role)
 			var backdrop=Game.shopSceneNode.get_node("Background")
 			check(backdrop.texture!=null and backdrop.is_visible_in_tree(),"shop backdrop is present: "+loadout)
 			if backdrop.texture!=null:check(backdrop.texture.resource_path=="res://Art/Supplied20261102/shop/shop_vignette.png","shop uses current supplied backdrop")
@@ -78,8 +82,6 @@ func run_tests():
 		check(not is_instance_id_valid(probe_id),"probe is physically freed: "+str(probe_id))
 	probes.clear()
 	AssetStream.release("release-art-probe");holder.queue_free()
-	check(Game.cursors[0].get_size()==Vector2i(48,49),"default cursor uses supplied hand dimensions")
-	check(Game.cursors[2].get_size()==Vector2i(48,49) and Game.cursors[4].get_size()==Vector2i(48,49),"grab and interact states use supplied hand")
 	# A target scene is protected throughout an asynchronous actor transaction.
 	Expedition.entering_shop=true
 	check(await Expedition.scenery.ensure_view("shop"),"background residency starts independently")

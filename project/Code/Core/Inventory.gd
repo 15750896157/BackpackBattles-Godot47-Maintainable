@@ -118,6 +118,8 @@ func previewItem(item):
 
 func clearHoveredCache():
 	curHovered.clear()
+	var overlay = get_node_or_null("SuppliedHover")
+	if overlay != null: overlay.clear_swap_hint()
 
 func isHovered(cell: Vector2) -> bool:
 

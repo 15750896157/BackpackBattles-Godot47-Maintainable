@@ -79,7 +79,12 @@ func _set_pve_identity():
 	return load("res://Code/Runtime/Behavior/Interface/Tooltips/ItemTooltipBehavior.gd")._set_pve_identity(self)
 
 func fixSpillingTypes():
-	if hboxContainer.size.x > 470:
+	if not typeLabel.visible:
+		return
+	var spills: bool = hboxContainer.size.x > 470
+	if Expedition.enabled and is_instance_valid(item) and item.has_meta("pve_definition_id"):
+		spills = hboxContainer.get_combined_minimum_size().x > vboxcontainer.size.x
+	if spills:
 		typeLabel.hide()
 		extraTypesLabel.show()
 		extraTypesLabel.text = typeLabel.text + " " + extraTypesLabel.text
@@ -133,12 +138,113 @@ func setVisibleIn(frames):
 
 func setVisible():
 	modulate = Color.WHITE
-	if Expedition.enabled:
-		modulate.a = 0.0
-		var appearance = create_tween().set_ignore_time_scale(true)
-		appearance.tween_property(self,"modulate:a",1.0,0.08 if Expedition.preferences.values.get("reduce_motion",false) else 0.14)
 	Game.lastShowItemTooltipFrame = Util.getFrameCounter_process()
 
+var avoid_target: Item
+var preferred_position := Vector2.ZERO
+var content_origin := Vector2.ZERO
+var scroll_offset := 0.0
+var scroll_limit := 0.0
+var target_in_canvas := Rect2()
+var scroll_bar: VScrollBar
+
+func _ready():
+	super._ready()
+	set_process(false)
+	set_process_input(false)
+
+func place_beside_item(target: Item, preferred: Vector2):
+	avoid_target = target
+	preferred_position = preferred
+	content_origin = vboxcontainer.position
+	scroll_offset = 0
+	forceUpdate()
+	set_process(true)
+	set_process_input(true)
+
+func _process(_delta):
+	if is_instance_valid(avoid_target):
+		layout_beside_item()
+
+func updateSize():
+	if is_instance_valid(avoid_target) and is_inside_tree():
+		layout_beside_item()
+	else:
+		super.updateSize()
+
+func layout_beside_item():
+	var layer_inverse := get_canvas_transform().affine_inverse()
+	var safe := (layer_inverse * get_viewport_rect()).grow(-8)
+	var sprite: Sprite2D = avoid_target.sprite
+	var target := layer_inverse * (sprite.get_global_transform_with_canvas() * sprite.get_rect())
+	var inventory = avoid_target.inventory
+	if is_instance_valid(inventory):
+		var grid: Node2D = inventory.tilemap
+		var transform := layer_inverse * grid.get_global_transform_with_canvas()
+		for cell in avoid_target.occupiedCells:
+			target = target.merge(transform * Rect2(Vector2(cell)*inventory.cellSize,inventory.cellSize))
+	target = target.grow(MARGIN)
+	target_in_canvas = target
+	var natural := Vector2(size.x,vboxcontainer.size.y + Y_BORDER)
+	var box := Rect2(preferred_position,natural)
+	var factor := 1.0
+	if not safe.encloses(box) or target.intersects(box):
+		var left := Rect2(safe.position,Vector2(clampf(target.position.x-safe.position.x,0,safe.size.x),safe.size.y))
+		var right := Rect2(Vector2(clampf(target.end.x,safe.position.x,safe.end.x),safe.position.y),Vector2.ZERO)
+		right.end = safe.end
+		var top := Rect2(safe.position,Vector2(safe.size.x,clampf(target.position.y-safe.position.y,0,safe.size.y)))
+		var bottom := Rect2(Vector2(safe.position.x,clampf(target.end.y,safe.position.y,safe.end.y)),Vector2.ZERO)
+		bottom.end = safe.end
+		var areas := [right,left,top,bottom] if preferred_position.x > target.get_center().x else [left,right,top,bottom]
+		var best := -1.0
+		for area: Rect2 in areas:
+			if not area.has_area():continue
+			var fit := minf(1.0,area.size.x / natural.x)
+			var extent := Vector2(natural.x*fit,minf(natural.y*fit,area.size.y))
+			var score := fit * minf(1.0,extent.y/natural.y)
+			if score <= best:continue
+			best = score
+			factor = fit
+			box = Rect2(preferred_position.clamp(area.position,area.end-extent),extent)
+			if score >= 1.0:break
+	scale = Vector2.ONE * factor
+	size = Vector2(natural.x,box.size.y/factor)
+	global_position = box.position
+	scroll_limit = maxf(0,natural.y-size.y)
+	scroll_offset = clampf(scroll_offset,0,scroll_limit)
+	clip_contents = scroll_limit > 0
+	vboxcontainer.position = content_origin - Vector2(0,scroll_offset)
+	if clip_contents and not is_instance_valid(scroll_bar):
+		scroll_bar = VScrollBar.new()
+		scroll_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(scroll_bar)
+	if is_instance_valid(scroll_bar):
+		scroll_bar.visible = clip_contents
+		scroll_bar.position = Vector2(size.x-20,16)
+		scroll_bar.size = Vector2(10,maxf(size.y-32,1))
+		scroll_bar.max_value = natural.y
+		scroll_bar.page = size.y
+		scroll_bar.value = scroll_offset
+
+func _input(event):
+	if scroll_limit <= 0 or not is_instance_valid(avoid_target) or not is_visible_in_tree():return
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		var pointer:Vector2 = get_canvas_transform().affine_inverse() * event.position
+		if not target_in_canvas.has_point(pointer) and not get_global_rect().has_point(pointer):return
+		var direction := 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
+		scroll_offset = clampf(scroll_offset+direction*78*maxf(event.factor,1),0,scroll_limit)
+		layout_beside_item()
+		get_viewport().set_input_as_handled()
+
 func discard():
+	if avoid_target != null:
+		avoid_target = null
+		set_process(false)
+		set_process_input(false)
+		scale = Vector2.ONE
+		clip_contents = false
+		vboxcontainer.position = content_origin
+		scroll_limit = 0
+		if is_instance_valid(scroll_bar):scroll_bar.hide()
 	return load("res://Code/Runtime/Behavior/Interface/Tooltips/ItemTooltipBehavior.gd").discard(self)
 

@@ -147,6 +147,7 @@ static func _input(subject: Receiver, event: InputEvent) -> void :
 			return
 
 	var isTouchEvent = event is InputEventScreenTouch
+	var desktop_drag := subject.pve_is_view() and event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION
 
 	if (Util.isAction_event(event, "grab_item") or
 		isTouchEvent):
@@ -183,6 +184,8 @@ static func _input(subject: Receiver, event: InputEvent) -> void :
 					if isTouchEvent:
 						Game.draggingFinger = event.index
 					subject.pickup()
+					if desktop_drag:
+						subject.set_meta("pve_pick_pointer", event.position)
 
 			elif subject.hovered_state and not subject.pickingEnabled and subject.ownerType == subject.Owner.Shop:
 				if Util.time >= subject.notEnoughGoldLabelReadyTime:
@@ -197,6 +200,15 @@ static func _input(subject: Receiver, event: InputEvent) -> void :
 			elif subject.focus and subject.ownerType == subject.Owner.InfoPanelIcon:
 				subject.emit_signal("info_panel_clicked")
 
+		elif desktop_drag and subject.dragged:
+			if subject.has_meta("pve_pick_pointer"):
+				var press_at: Vector2 = subject.get_meta("pve_pick_pointer")
+				subject.remove_meta("pve_pick_pointer")
+				if press_at.distance_squared_to(event.position) < 64.0:
+					return
+			var pointer: Vector2 = subject.get_canvas_transform().affine_inverse() * event.position
+			subject.reactToDropResult(Expedition.bridge.drop_item(subject, pointer))
+			subject.get_viewport().set_input_as_handled()
 		elif subject.canBeDropped():
 			if not isTouchEvent or Game.draggingFinger == event.index:
 

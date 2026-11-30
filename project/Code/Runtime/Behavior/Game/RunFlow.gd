@@ -384,6 +384,25 @@ static func _ready(subject: Receiver) -> void :
 	for c in subject.cursors:
 		var img: Image = c.get_image() if c is Texture2D else (c as Image).duplicate()
 		subject.scaledCursors.push_back(ImageTexture.create_from_image(img))
+	# Native border dragging can emit a resize per mouse step. Defer rebuilding
+	# and registering the hardware cursor until the size has settled.
+	var cursor_resize_timer := Timer.new()
+	cursor_resize_timer.one_shot = true
+	cursor_resize_timer.wait_time = 0.12
+	cursor_resize_timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	subject.add_child(cursor_resize_timer)
+	cursor_resize_timer.timeout.connect(func():
+		# Windows owns the cursor in the non-client area, even if the user pauses mid-drag.
+		if OS.get_name() == "Windows" and DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED:
+			var pointer := DisplayServer.mouse_get_position()
+			var client := Rect2i(DisplayServer.window_get_position(), DisplayServer.window_get_size())
+			var frame := Rect2i(DisplayServer.window_get_position_with_decorations(), DisplayServer.window_get_size_with_decorations())
+			if frame.grow(16).has_point(pointer) and not client.grow(-12).has_point(pointer):
+				cursor_resize_timer.start()
+				return
+		subject.refreshHandCursor())
+	subject.get_viewport().size_changed.connect(func(): cursor_resize_timer.start())
+	subject.refreshHandCursor.call_deferred()
 
 	# Local builds use dedicated QA scenes instead of missing legacy debug windows.
 

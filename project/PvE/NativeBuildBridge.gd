@@ -1,6 +1,11 @@
 class_name NativeBuildBridge
 extends RefCounted
 
+const PRESENTATION = preload("res://PvE/Art/FootprintPresentation.gd")
+const BAG_ART = preload("res://PvE/Art/BagArt.gd")
+const LONG_BACKPACK_ART := ["iron_sword", "hunting_spear", "legacy_hero_longsword", "legacy_hungry_blade", "legacy_bloodthorne"]
+const JOINED_BACKPACK_ART := ["row_banner", "guardian_standard", "venom_distiller"]
+
 # Original scene instances are views of the saved run. No original descriptor is
 # changed: sprites, animations, picking shapes and sound remain recovered assets.
 var expedition
@@ -9,6 +14,9 @@ var texture_bounds: Dictionary = {}
 var rendered_builds: Dictionary = {}
 var build_revisions: Dictionary = {}
 var shop_revision: int = 0
+var _backpack_textures: Dictionary = {}
+var _backpack_mattes: Dictionary[Texture2D, Texture2D] = {}
+var chain_blade_frames: Dictionary = {}
 var footprint_layout = preload("res://PvE/NativeFootprintLayout.gd").new()
 
 func cancel_views():
@@ -139,7 +147,7 @@ func render_build(character, build: Dictionary, owner: int):
 				item.occupiedCells.clear()
 				item.setFaceDirectionInstant(0)
 				Game.STORAGEBOX.addItem(item)
-				place_storage_view(item, int(entry.get("slot", build.storage.find(entry))))
+				place_storage_view(item, int(_flow().placement.storage_positions(build)[str(entry.uid)]))
 				item.makeGrabbable(true)
 			else:
 				Util.reparentNode(item, inventory.itemNode)
@@ -199,7 +207,6 @@ func render_shop():
 			fit_native_visual(item)
 			item.setFaceDirectionInstant(0)
 			item.position = offer.global_position - item.getBottomCenter() - Game.shopItemYSort.global_position
-			item.popIn()
 		offer.pve_sync(data)
 	sync_native_gold()
 	var rope = shop.get_node_or_null("Reroll/RerollRope")
@@ -231,6 +238,41 @@ func item_entry(item) -> Dictionary:
 	entry["rotation"] = posmod(int(item.getFaceDirection()) * 90, 360)
 	return entry
 
+func apply_chain_blade_frame(item: Item, frame: Texture2D) -> bool:
+	var cells: Array = item.get_meta("pve_chain_blade_cells", [])
+	if cells.is_empty() or _flow().screen_state != "SHOP_PREPARE":
+		return false
+	var original: Texture2D = item.get_meta("pve_original_texture")
+	if frame == original:
+		item.sprite.texture = original
+		return true
+	var cache_key := [frame.get_instance_id(), cells, item.spriteScale, item.get_meta("pve_sprite_position")].hash()
+	if not chain_blade_frames.has(cache_key):
+		var geometry: Dictionary = footprint_layout.picture(frame)
+		var layout: Dictionary = footprint_layout.fit(geometry, cells)
+		var image := frame.get_image()
+		if image.is_compressed():
+			image.decompress()
+		image.convert(Image.FORMAT_RGBA8)
+		var dimensions := Vector2i((Vector2(image.get_size()) * float(layout.factor) / item.spriteScale).round()).max(Vector2i.ONE)
+		image.resize(dimensions.x, dimensions.y, Image.INTERPOLATE_LANCZOS)
+		# A sprite's native drawing offset affects where the resized frame begins.
+		# Bake the correction into the frame so scale tweens and the pointer anchor
+		# keep using the same canonical transform throughout pickup and drop.
+		var position: Vector2 = item.get_meta("pve_anchor") + layout.origin
+		var icon_origin: Vector2 = item.get_meta("pve_sprite_position")
+		var center_delta: Vector2 = (position - icon_origin) / item.spriteScale - item.sprite.offset
+		var padding := (center_delta.abs() + Vector2(dimensions) * 0.5 + Vector2.ONE).ceil()
+		var canvas_size := Vector2i(padding * 2.0)
+		var inset := Vector2i((padding + center_delta - Vector2(dimensions) * 0.5).round())
+		var canvas := Image.create_empty(canvas_size.x, canvas_size.y, false, Image.FORMAT_RGBA8)
+		canvas.blit_rect(image, Rect2i(Vector2i.ZERO, dimensions), inset)
+		var fitted := ImageTexture.create_from_image(canvas)
+		fitted.resource_name = frame.resource_path
+		chain_blade_frames[cache_key] = fitted
+	item.sprite.texture = chain_blade_frames[cache_key]
+	return true
+
 func fit_native_visual(item, storage_view: bool = false):
 	if not is_instance_valid(item.sprite) or item.sprite.texture == null: return
 	var entry = item_entry(item)
@@ -249,7 +291,7 @@ func fit_native_visual(item, storage_view: bool = false):
 	if not anchor.is_finite(): anchor = -size * 40.0
 	item.set_meta("pve_anchor", anchor)
 	item.set_meta("pve_size", size * 80.0)
-	var supplied_path = preload("res://PvE/Art/SuppliedArt.gd").item_path(str(entry.definition_id))
+	var supplied_path = preload("res://PvE/Art/SuppliedArt.gd").display_item_path(str(entry.definition_id))
 	if not supplied_path.is_empty() and not item.has_meta("supplied_art_path"):
 		item.sprite.texture = AssetStream.resources[supplied_path]
 		item.sprite.region_enabled = false
@@ -257,6 +299,12 @@ func fit_native_visual(item, storage_view: bool = false):
 		item.sprite.centered = true; item.sprite.offset = Vector2.ZERO
 		item.spriteScale = Vector2.ONE; item.setSpriteScale(Vector2.ONE)
 		for child in item.sprite.find_children("*", "Sprite2D", true, false): child.hide()
+		for index in range(item.spritesWithShadows.size() - 1, 0, -1):
+			if not item.spritesWithShadows[index] is Sprite2D: continue
+			item.shadows[index].hide()
+			item.shadows[index].queue_free()
+			item.shadows.remove_at(index)
+			item.spritesWithShadows.remove_at(index)
 		item.set_meta("supplied_art_path", supplied_path)
 	if not item.has_meta("pve_original_scale"):
 		item.set_meta("pve_original_scale", item.spriteScale)
@@ -270,6 +318,62 @@ func fit_native_visual(item, storage_view: bool = false):
 	item.sprite.offset = item.get_meta("pve_original_offset", Vector2.ZERO)
 	var geometry = footprint_layout.geometry(item)
 	var shop_view = item.ownerType == Item.Owner.Shop and not bool(item.get_meta("pve_drag_layout", false))
+	var player_backpack: bool = not storage_view and not shop_view and item.ownerType in [
+		Item.Owner.PlayerInventory, Item.Owner.PlayerStorageBox, Item.Owner.Shop]
+	var definition_id := str(entry.definition_id)
+	if definition_id == "chain_blade":
+		item.set_meta("pve_chain_blade_cells", cells if player_backpack and _flow().screen_state == "SHOP_PREPARE" else [])
+	var long_art: bool = player_backpack and definition_id in LONG_BACKPACK_ART
+	var authored: bool = not PRESENTATION.silhouette_path(definition_id).is_empty()
+	var on_grid: bool = authored and not shop_view and not storage_view
+	var display := PRESENTATION.for_item(definition_id) if player_backpack and not authored else {}
+	var audited_backpack: bool = not authored and player_backpack and _flow().screen_state == "SHOP_PREPARE" and definition_id in PRESENTATION.AUDITED_BACKPACK_CENTERS
+	var audited_bag: bool = audited_backpack and item.isBag()
+	var display_turn: int = display.get("base_art_degrees", 0)
+	if definition_id == "stamina_flask":
+		item.align_stamina_flask_layers(display_turn)
+	var contain_bag: bool = display.get("contain_bag", false)
+	if audited_bag:
+		var bag_path: String = expedition.bindings.texture_path(definition_id)
+		var bag_texture := AssetStream.resources.get(bag_path) as Texture2D
+		if bag_texture == null and not bag_path.is_empty():
+			bag_texture = load(bag_path) as Texture2D
+		if bag_texture != null:
+			item.sprite.texture = bag_texture
+			item.sprite.centered = true
+			item.sprite.offset = Vector2.ZERO
+			geometry = footprint_layout.picture(bag_texture)
+	var original_display := definition_id in LONG_BACKPACK_ART or definition_id in JOINED_BACKPACK_ART
+	original_display = original_display or not item.get_meta("pve_chain_blade_cells", []).is_empty()
+	var stable_workbook_drag: bool = player_backpack and definition_id in PRESENTATION.STABLE_WORKBOOK_DRAG_ART
+	if original_display or audited_backpack or stable_workbook_drag or authored or not display.is_empty() or item.has_meta("pve_fixed_backpack_art"):
+		item.set_meta("pve_fixed_backpack_art", player_backpack and (definition_id != "chain_blade" or not item.get_meta("pve_chain_blade_cells", []).is_empty()))
+	if not display.is_empty():
+		var art_source := source_texture
+		if display.get("use_bound_bag_art", false):
+			var path: String = expedition.bindings.texture_path(definition_id)
+			if not path.is_empty():
+				var bound_art := AssetStream.resources.get(path) as Texture2D
+				if bound_art == null: bound_art = load(path) as Texture2D
+				if bound_art != null: art_source = bound_art
+		item.set_meta("pve_backpack_display_source", art_source.resource_path)
+		item.sprite.texture = art_source
+		if display_turn != 0:
+			item.sprite.texture = _backpack_texture(art_source, display_turn)
+		elif display.get("clear_ring_center", false):
+			item.sprite.texture = ring_display_texture(art_source)
+		elif display.get("remove_white", false):
+			item.sprite.texture = _remove_backpack_matte(art_source)
+		item.sprite.centered = true
+		item.sprite.offset = Vector2.ZERO
+		geometry = footprint_layout.picture(item.sprite.texture)
+	elif item.has_meta("pve_backpack_display_source"):
+		item.remove_meta("pve_backpack_display_source")
+	if long_art and geometry.size.y > geometry.size.x:
+		# The supplied vertical art uses the horizontal footprint at zero degrees.
+		# Rotate only the rendered pixels so the item node still owns the game angle.
+		item.sprite.texture = _backpack_texture(source_texture)
+		geometry = footprint_layout.picture(item.sprite.texture)
 	item.scale=Vector2.ONE if storage_view or shop_view else Vector2.ONE*expedition.art.grid_scale()
 	var target_size = Game.STORAGEBOX.pve_slot_rect(0).size - Vector2(24, 34) if storage_view else Vector2(184, 160)
 	if storage_view and Game.STORAGEBOX.has_meta("art_storage_slots"):target_size=Game.STORAGEBOX.pve_slot_rect(0).size-Vector2(6,6)
@@ -278,8 +382,23 @@ func fit_native_visual(item, storage_view: bool = false):
 		# One independent storage item per supplied square, including long weapons.
 		# The wider drop slot remains available, but its icon stays inside the cell.
 		target_size = Vector2.ONE * minf(104.0, minf(target_size.x, target_size.y))
-	var layout = footprint_layout.rectangle(geometry, target_size) if storage_view or shop_view else footprint_layout.fit(geometry, cells)
-	var original_scale: Vector2 = item.get_meta("pve_original_scale")
+	var layout: Dictionary
+	if on_grid:
+		layout = {"factor": 80.0 / PRESENTATION.SILHOUETTE_CELL_PIXELS, "origin": size * 40.0, "mode": "authored_cells"}
+	elif long_art or display_turn != 0 or display.get("clear_ring_center", false):
+		layout = footprint_layout.rectangle(geometry, size * 80.0)
+	elif storage_view or shop_view:
+		layout = footprint_layout.rectangle(geometry, target_size)
+	else:
+		layout = footprint_layout.fit(geometry, cells, audited_backpack, PRESENTATION.AUDITED_BACKPACK_CENTERS.get(definition_id) if audited_backpack else null)
+	var show_backing: bool = not authored and player_backpack and (definition_id in JOINED_BACKPACK_ART or display.get("show_backing", false) or (audited_backpack and layout.get("needs_backing", false)))
+	if show_backing or item.has_node("PveOccupiedArt"):
+		_update_backpack_backing(item, anchor, cells, show_backing, contain_bag or audited_bag)
+	if shop_view and not item.isBag():
+		var board_layout: Dictionary = footprint_layout.fit(geometry, cells)
+		layout.factor = minf(layout.factor, float(board_layout.factor) * expedition.art.grid_scale())
+		layout.origin = target_size * 0.5 - geometry.center * layout.factor
+	var original_scale: Vector2 = item.get_meta("pve_original_scale") if display.is_empty() and not audited_bag else Vector2.ONE
 	item.spriteScale = original_scale * float(layout.factor)
 	item.setSpriteScale(item.spriteScale)
 	var position = anchor + Vector2(layout.origin)
@@ -289,10 +408,15 @@ func fit_native_visual(item, storage_view: bool = false):
 	var visual_bounds = Rect2(position + Vector2(geometry.minimum) * float(layout.factor), Vector2(geometry.size) * float(layout.factor))
 	item.set_meta("pve_visual_bounds", visual_bounds)
 	item.sprite.position = position
-	preload("res://PvE/Art/BagArt.gd").apply(item,cells,anchor,size,shop_view,storage_view)
+	BAG_ART.apply(item, cells, anchor, size, shop_view, storage_view, authored or contain_bag or audited_bag)
 	visual_bounds = item.get_meta("pve_visual_bounds")
 	item.updateShadowTexture()
 	item.updateShadow()
+	if definition_id == "stamina_flask":
+		item.draw_stamina_flask_layers()
+	var approved_layers = preload("res://PvE/Art/ApprovedPotionLayers.gd")
+	if approved_layers.has_layers(definition_id):
+		approved_layers.align_and_draw(item.sprite, display_turn)
 	# The old scene's tilemap describes its old footprint and inherits icon scale.
 	# Actual occupied/support cells are drawn by the authoritative inventory map.
 	item.collisionMap.hide()
@@ -313,7 +437,7 @@ func fit_native_visual(item, storage_view: bool = false):
 		var shape = CollisionShape2D.new()
 		shape.set_meta("pve_pick_cell", true)
 		var rectangle = RectangleShape2D.new()
-		rectangle.size = visual_bounds.size + Vector2(10, 10) if shop_view else target_size if storage_view else Vector2(78, 78)
+		rectangle.size = visual_bounds.size + Vector2(10, 10) if shop_view else target_size if storage_view else Vector2(80, 80)
 		shape.shape = rectangle
 		item.clickArea.add_child(shape)
 		var center = visual_bounds.get_center() if shop_view else anchor + size * 40.0 if storage_view else anchor + (Vector2(cell) + Vector2(0.5, 0.5)) * 80.0
@@ -333,7 +457,129 @@ func fit_native_visual(item, storage_view: bool = false):
 		shape.position = visual_bounds.get_center() if shop_view else anchor + size * 40.0 if storage_view else anchor + (Vector2(cell) + Vector2(0.5, 0.5)) * 80.0
 		item.add_child(shape)
 
+func _backpack_texture(source: Texture2D, degrees: int = 90) -> Texture2D:
+	var key := [source, degrees]
+	if not _backpack_textures.has(key):
+		var image := source.get_image()
+		if image == null or (image.is_compressed() and image.decompress() != OK):
+			return source
+		var mipmaps := image.has_mipmaps()
+		if degrees == 90:
+			image.rotate_90(CLOCKWISE)
+		else:
+			image = _rotate_backpack_image(image, deg_to_rad(degrees))
+		if mipmaps:
+			image.generate_mipmaps()
+		_backpack_textures[key] = ImageTexture.create_from_image(image)
+	return _backpack_textures[key]
+
+func ring_display_texture(source: Texture2D) -> Texture2D:
+	var key := [source, "clear_ring_center"]
+	if not _backpack_textures.has(key):
+		var image := source.get_image()
+		if image == null or (image.is_compressed() and image.decompress() != OK):
+			return source
+		image.clear_mipmaps()
+		image.convert(Image.FORMAT_RGBA8)
+		var visible := image.get_used_rect()
+		# Clear the existing center tile in the display copy. The playable hole
+		# is one third of the 3x3 grid, with room for filtering at the edges.
+		var side := int(ceilf(maxi(visible.size.x, visible.size.y) * 0.40))
+		var center := visible.position + visible.size / 2
+		image.fill_rect(Rect2i(center - Vector2i.ONE * (side / 2), Vector2i.ONE * side), Color.TRANSPARENT)
+		image.generate_mipmaps()
+		_backpack_textures[key] = ImageTexture.create_from_image(image)
+	return _backpack_textures[key]
+
+func _rotate_backpack_image(image: Image, angle: float) -> Image:
+	var original := image.get_size()
+	var boundary := Vector2(absf(cos(angle)), absf(sin(angle)))
+	var target := Vector2i(ceilf(Vector2(original).dot(boundary)),
+		ceilf(Vector2(original.y, original.x).dot(boundary)))
+	var rotated := Image.create_empty(target.x, target.y, false, Image.FORMAT_RGBA8)
+	var input_center := Vector2(original) * 0.5
+	var output_center := Vector2(target) * 0.5
+	for y in target.y:
+		for x in target.x:
+			var pixel := Vector2i(((Vector2(x + 0.5, y + 0.5) - output_center).rotated(-angle) + input_center).floor())
+			if Rect2i(Vector2i.ZERO, original).has_point(pixel):
+				rotated.set_pixel(x, y, image.get_pixelv(pixel))
+	return rotated
+
+func _remove_backpack_matte(source: Texture2D) -> Texture2D:
+	if _backpack_mattes.has(source):
+		return _backpack_mattes[source]
+	var image := source.get_image()
+	if image == null or (image.is_compressed() and image.decompress() != OK):
+		return source
+	image.clear_mipmaps()
+	image.convert(Image.FORMAT_RGBA8)
+	var size := image.get_size()
+	var pixels := image.get_data()
+	var border := PackedInt32Array()
+	for x in size.x:
+		border.push_back(x)
+		border.push_back((size.y - 1) * size.x + x)
+	for y in size.y:
+		border.push_back(y * size.x)
+		border.push_back(y * size.x + size.x - 1)
+	var index := 0
+	while index < border.size():
+		var tile := border[index]
+		index += 1
+		var offset := tile * 4
+		if pixels[offset + 3] == 0 or mini(pixels[offset], mini(pixels[offset + 1], pixels[offset + 2])) < 240:
+			continue
+		pixels[offset + 3] = 0
+		if tile % size.x > 0: border.push_back(tile - 1)
+		if tile % size.x < size.x - 1: border.push_back(tile + 1)
+		if tile >= size.x: border.push_back(tile - size.x)
+		if tile < (size.y - 1) * size.x: border.push_back(tile + size.x)
+	var isolated := Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, pixels)
+	isolated.generate_mipmaps()
+	_backpack_mattes[source] = ImageTexture.create_from_image(isolated)
+	return _backpack_mattes[source]
+
+func _update_backpack_backing(item, anchor: Vector2, cells: Array, visible: bool, outline: bool) -> void:
+	var plate := item.get_node_or_null("PveOccupiedArt") as Node2D
+	if not visible:
+		if plate != null: plate.hide()
+		return
+	if plate == null:
+		plate = Node2D.new()
+		plate.name = "PveOccupiedArt"
+		item.add_child(plate)
+		item.move_child(plate, 0)
+		plate.draw.connect(_draw_backpack_backing.bind(plate))
+	plate.position = anchor
+	plate.set_meta("cells", cells)
+	plate.set_meta("outline", outline)
+	plate.show()
+	plate.queue_redraw()
+
+func _draw_backpack_backing(plate: Node2D) -> void:
+	var cells: Array = plate.get_meta("cells")
+	var frame := Color("ae8c64")
+	var fill := Color("594135")
+	if plate.get_meta("outline"):
+		for cell: Vector2i in cells:
+			plate.draw_rect(Rect2(Vector2(cell) * 80.0 + Vector2(4, 4), Vector2(72, 72)), frame, false, 3.0)
+		return
+	for cell: Vector2i in cells:
+		for neighbor: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+			if cell + neighbor in cells:
+				var center := (Vector2(cell) + Vector2(0.5, 0.5)) * 80.0
+				plate.draw_line(center, center + Vector2(neighbor) * 80.0, frame, 48.0)
+	for cell: Vector2i in cells:
+		var bounds := Rect2(Vector2(cell) * 80.0 + Vector2(4, 4), Vector2(72, 72))
+		plate.draw_rect(bounds, frame)
+		plate.draw_rect(bounds.grow(-3), fill)
+
 func reset_native_visual(item):
+	var plate := item.get_node_or_null("PveOccupiedArt") as Node2D
+	if plate != null:
+		item.remove_child(plate)
+		plate.queue_free()
 	if item.has_meta("pve_original_scale"):
 		item.spriteScale = item.get_meta("pve_original_scale")
 		item.setSpriteScale(item.spriteScale)
@@ -404,13 +650,26 @@ func bag_contents(item) -> Array:
 				result.append(view); break
 	return result
 
-func preview(item) -> Dictionary:
+func preview(item, include_swap: bool = true) -> Dictionary:
 	if _flow().run.is_empty(): return {"ok": false, "error": "wrong_state"}
 	var entry = item_entry(item)
 	var origin = target_origin(item)
+	if bool(item.get_meta("pve_group_drag", false)):
+		return _flow().move_selection(str(entry.uid), _dragged_member_ids(item), origin, int(entry.rotation), true)
+	var rotation := int(entry.rotation)
+	var status: Dictionary
 	if item.ownerType == Item.Owner.PlayerInventory and _flow().placement.is_bag(entry):
-		return _flow().move_bag_with_contents(str(entry.get("uid", "")), {"x": origin.x, "y": origin.y, "rotation": int(entry.rotation), "preview": true})
-	return _flow().placement.preview(_flow().run.build, entry, origin.x, origin.y, int(entry.rotation))
+		status = _flow().move_bag_with_contents(str(entry.uid), {"x": origin.x, "y": origin.y, "rotation": rotation, "preview": true})
+	else:
+		status = _flow().placement.preview(_flow().run.build, entry, origin.x, origin.y, rotation)
+	if include_swap and item.dragged and _flow().screen_state == "SHOP_PREPARE":
+		var other := _swap_target(item, origin, rotation, status)
+		if not other.is_empty():
+			var swap: Dictionary = _flow().placement.preview_swap(_flow().run.build, str(entry.uid), other)
+			if swap.ok:
+				swap["swap_uid"] = other
+				return swap
+	return status
 
 func affected_cells(item, color: int, inventory) -> Dictionary:
 	var result = {inventory.AffectedTile.CanAffect + color: [], inventory.AffectedTile.CannotAffect + color: [], inventory.AffectedTile.AffectsInside: []}
@@ -449,21 +708,11 @@ func affected_cells(item, color: int, inventory) -> Dictionary:
 			if point not in result[tile]: result[tile].append(point)
 	return result
 
-func _buy_to_storage(index: int, slot: int = -1, occupant: String = "") -> Dictionary:
+func _buy_to_storage(index: int, storage_slot: int = -1, occupant: String = "") -> Dictionary:
 	var before = _flow().run.duplicate(true)
 	var draft = before.duplicate(true)
-	var bought = _flow().economy.buy(draft, index)
+	var bought := _preview_storage_purchase(draft, index, storage_slot, occupant)
 	if not bought.ok: return bought
-	if occupant != "":
-		# The drop landed on an occupied storage slot: exchange with its item.
-		var swapped = _flow().placement.swap(draft.build, str(bought.entry.uid), occupant)
-		if not swapped.ok: return swapped
-	elif not bought.stored:
-		var stored = _flow().placement.remove(draft.build, str(bought.entry.uid), true, slot)
-		if not stored.ok: return stored
-	elif slot >= 0:
-		var relocated = _flow().placement.remove(draft.build, str(bought.entry.uid), true, slot)
-		if not relocated.ok: return relocated
 	_flow().run.clear()
 	_flow().run.merge(draft, true)
 	_flow().edit_history.record(before, _flow().run)
@@ -472,6 +721,16 @@ func _buy_to_storage(index: int, slot: int = -1, occupant: String = "") -> Dicti
 	_flow().mark_tutorial("store_item")
 	_flow().telemetry.record("item_purchased", {"item_id": bought.entry.definition_id, "price": bought.price, "act": draft.act, "slot": index})
 	return _flow()._update()
+
+func _preview_storage_purchase(draft: Dictionary, index: int, slot: int, occupant: String) -> Dictionary:
+	var bought: Dictionary = _flow().economy.buy(draft, index, slot if occupant.is_empty() else -1)
+	if not bought.ok: return bought
+	if occupant.is_empty():
+		if bought.stored: return bought
+		var stored: Dictionary = _flow().placement.remove(draft.build, str(bought.entry.uid), true)
+		return bought if stored.ok else stored
+	var swapped: Dictionary = _flow().placement.swap(draft.build, str(bought.entry.uid), occupant)
+	return bought if swapped.ok else swapped
 
 func _restore_native(item):
 	item.resetSprite()
@@ -489,7 +748,7 @@ func _restore_native(item):
 			if item not in Game.STORAGEBOX.items: Game.STORAGEBOX.addItem(item)
 			fit_native_visual(item, true)
 			item.setFaceDirectionInstant(0)
-			place_storage_view(item, int(found.entry.get("slot", found.index)))
+			place_storage_view(item, int(_flow().placement.storage_positions(_flow().run.build)[uid]))
 			item.makeGrabbable(true)
 		else:
 			var inventory = Game.PLAYER.INVENTORY
@@ -510,7 +769,61 @@ func _restore_native(item):
 		item.global_position = item.pickupPosition
 		item.setFaceDirectionInstant(0)
 
-func drop_item(item) -> int:
+func _dragged_member_ids(item) -> Array:
+	var ids: Array = []
+	for member in item.draggedInsideItems:
+		ids.append(str(member.get_meta("pve_uid", "")))
+	return ids
+
+func drag_pointer(item) -> Vector2:
+	var inventory = Game.PLAYER.INVENTORY
+	if bool(item.get_meta("pve_grid_navigation", false)) and inventory.pve_zone == "storage":
+		return Game.STORAGEBOX.pve_slot_rect(inventory.pve_slot).get_center()
+	var interaction = load("res://Code/Runtime/Behavior/Items/Interaction.gd")
+	return item.global_position + interaction.dragCenterOffset(item) + Vector2(0, Settings.getVal(Settings.Setting.pick_offset) * Settings.PICK_OFFSET)
+
+func drag_target_at(pointer: Vector2) -> Dictionary:
+	if Game.SELLBOX.rect.has_point(pointer): return {"kind": "sell", "rect": Game.SELLBOX.rect}
+	var slots: Array = Game.STORAGEBOX.get_meta("art_storage_slots", [])
+	if slots.is_empty():
+		for index in int(_flow().run.build.get("storage_capacity", 2)):
+			slots.append(Game.STORAGEBOX.pve_slot_rect(index))
+	for index in slots.size():
+		if slots[index].has_point(pointer): return {"kind": "storage", "slot": index, "rect": slots[index]}
+	return {}
+
+func drag_target_preview(item, pointer: Vector2) -> Dictionary:
+	var target := drag_target_at(pointer)
+	if target.is_empty(): return target
+	var status := {"ok": false, "error": "wrong_state"}
+	var is_shop: bool = item.ownerType == Item.Owner.Shop
+	if not bool(item.get_meta("pve_group_drag", false)) and _flow().screen_state == "SHOP_PREPARE":
+		if target.kind == "sell":
+			if not is_shop: status = _flow().preview_sell(str(item.get_meta("pve_uid", "")))
+		else:
+			var entry := item_entry(item)
+			var slot := int(target.slot)
+			var occupant := _storage_occupant(str(entry.get("uid", "")), slot)
+			if is_shop and _can_buy_storage_offer(item):
+				if occupant.is_empty():
+					entry.rotation = 0
+					status = _flow().placement.preview_store(_flow().run.build, entry, slot)
+				else:
+					status = _preview_storage_purchase(_flow().run.duplicate(true), int(item.get_meta("pve_shop_index", -1)), slot, occupant)
+			elif not is_shop:
+				status = _flow().placement.preview_store(_flow().run.build, entry, slot) if occupant.is_empty() else _flow().placement.preview_swap(_flow().run.build, str(entry.uid), occupant)
+	target["ok"] = status.ok
+	target["error"] = status.error
+	return target
+
+func _can_buy_storage_offer(item) -> bool:
+	var index := int(item.get_meta("pve_shop_index", -1))
+	var slots: Array = _flow().run.shop.get("slots", [])
+	if index < 0 or index >= slots.size() or bool(slots[index].get("sold", false)): return false
+	var price := int(slots[index].get("price", 0))
+	return price > 0 and int(_flow().run.gold) >= price
+
+func drop_item(item, pointer: Vector2 = Vector2.INF) -> int:
 	Util.finishTween(item.rotationTween)
 	if _flow().screen_state != "SHOP_PREPARE":
 		_restore_native(item)
@@ -519,6 +832,10 @@ func drop_item(item) -> int:
 	var index = int(item.get_meta("pve_shop_index", -1))
 	var uid = str(item.get_meta("pve_uid", ""))
 	var next_uid = "%s_%d" % [str(_flow().run.run_id), int(_flow().run.next_uid)]
+	if pointer != Vector2.INF:
+		var interaction = load("res://Code/Runtime/Behavior/Items/Interaction.gd")
+		item.global_position = pointer - interaction.dragCenterOffset(item)
+		item.global_position.y -= Settings.getVal(Settings.Setting.pick_offset) * Settings.PICK_OFFSET
 	var origin = target_origin(item)
 	var rotation = int(item.getFaceDirection()) * 90
 	var sale_amount = sell_price(item) if not was_shop else 0
@@ -526,27 +843,32 @@ func drop_item(item) -> int:
 	var drop_result = Item.DropResult.AddedToInventory
 	expedition.syncing = true
 	drop_pending = true
-	if Game.SELLBOX.isHovered():
+	var target := drag_target_at(drag_pointer(item) if pointer == Vector2.INF else pointer)
+	var sell_hovered: bool = target.get("kind", "") == "sell"
+	var group_drag := bool(item.get_meta("pve_group_drag", false))
+	var storage_hovered: bool = target.get("kind", "") == "storage"
+	if group_drag:
+		result = {"ok": false, "error": "wrong_state"} if sell_hovered or storage_hovered else _flow().move_selection(uid, _dragged_member_ids(item), origin, rotation)
+	elif sell_hovered:
 		result = {"ok": false, "error": "missing_item"} if was_shop else _flow().sell(uid)
 		drop_result = Item.DropResult.Sold
-	elif _storage_drop_hovered(item):
-		var storage_slot = _storage_drop_slot(item)
-		var occupant = _storage_occupant(uid, storage_slot)
+	elif storage_hovered:
+		var slot := int(target.slot)
+		var occupant := _storage_occupant(uid, slot)
 		if was_shop:
-			result = _buy_to_storage(index, storage_slot, occupant)
-		elif occupant != "":
+			result = _buy_to_storage(index, slot, occupant)
+		elif not occupant.is_empty():
 			result = _flow().edit("swap", uid, {"other_uid": occupant})
 		else:
-			result = _flow().edit("store", uid, {"slot": storage_slot})
+			result = _flow().edit("store", uid, {"storage_slot": slot})
 		drop_result = Item.DropResult.AddedToStorageBox
 	else:
 		if not was_shop and item.isBag() and item.ownerType == Item.Owner.PlayerInventory:
 			result = _flow().move_bag_with_contents(uid, {"x": origin.x, "y": origin.y, "rotation": rotation})
 		else:
 			result = _flow().buy_at(index, origin.x, origin.y, rotation) if was_shop else _flow().edit("move", uid, {"x": origin.x, "y": origin.y, "rotation": rotation})
-		if not result.ok and not was_shop and str(result.get("error", "")) == "overlap":
-			var other = _collision_uid(item, origin, rotation)
-			if not other.is_empty(): result = _flow().edit("swap", uid, {"other_uid": other})
+		var other := _swap_target(item, origin, rotation, result)
+		if not other.is_empty(): result = _flow().edit("swap", uid, {"other_uid": other})
 	if result.ok or bool(result.get("committed_in_memory", false)):
 		if not result.ok: expedition.notice(str(result.get("error", "save_write_failed")))
 		if was_shop:
@@ -561,16 +883,33 @@ func drop_item(item) -> int:
 		else: _restore_native(item)
 		sync_native_gold()
 	else:
-		expedition.notice(str(result.get("error", "wrong_state")))
+		var error := str(result.get("error", "wrong_state"))
+		if error == "confirm_sell_recipe_material":
+			call_deferred("_confirm_material_sale", uid, str(_flow().run.run_id))
+		else: expedition.notice(error)
 		_restore_native(item)
 		# A rejected drop ends dragging at its saved origin. It must not count as
 		# a successful purchase in the native ShopOffer dropped signal.
 		drop_result = Item.DropResult.OutsideInventory
 	item.dragged = false
+	item.set_meta("pve_group_drag", false)
 	if drop_result != Item.DropResult.Sold: item.resetSprite()
 	expedition.call_deferred("set", "syncing", false)
 	call_deferred("_finish_drop")
 	return drop_result
+
+func _confirm_material_sale(uid: String, run_id: String):
+	if _flow().screen_state != "SHOP_PREPARE" or str(_flow().run.run_id) != run_id: return
+	var dialog := ConfirmationDialog.new()
+	dialog.name = "RecipeMaterialSaleConfirmation"
+	dialog.dialog_text = expedition.t("ui.sell_recipe_confirm")
+	dialog.confirmed.connect(func():
+		if _flow().screen_state == "SHOP_PREPARE" and str(_flow().run.run_id) == run_id:
+			expedition.perform(_flow().sell(uid, true))
+		dialog.queue_free())
+	dialog.canceled.connect(dialog.queue_free)
+	expedition.add_child(dialog)
+	dialog.popup_centered(Vector2i(420, 120))
 
 func _finish_drop():
 	drop_pending = false
@@ -581,6 +920,7 @@ func cancel_drag(item):
 	drop_pending = true
 	_restore_native(item)
 	item.reactToDropResult(Item.DropResult.OutsideInventory)
+	item.set_meta("pve_group_drag", false)
 	expedition.call_deferred("set", "syncing", false)
 	call_deferred("_finish_drop")
 
@@ -604,15 +944,18 @@ func store_item(item) -> Dictionary:
 	call_deferred("_finish_drop")
 	return result
 
-func _collision_uid(item, origin: Vector2i, rotation: int) -> String:
+func _swap_target(item, origin: Vector2i, rotation: int, move_result: Dictionary) -> String:
+	if item.ownerType == Item.Owner.Shop or str(move_result.get("error", "")) != "overlap":
+		return ""
 	var entry = item_entry(item)
 	entry.x = origin.x; entry.y = origin.y; entry.rotation = rotation
 	var layer = "bags" if _flow().placement.is_bag(entry) else "items"
+	var target_cells: Array = _flow().placement.cells(entry)
 	var collisions = []
 	for other in _flow().run.build[layer]:
 		if str(other.uid) == str(entry.get("uid", "")): continue
 		for cell in _flow().placement.cells(other):
-			if cell in _flow().placement.cells(entry):
+			if cell in target_cells:
 				collisions.append(str(other.uid)); break
 	return collisions[0] if collisions.size() == 1 else ""
 
@@ -636,37 +979,8 @@ func place_storage_view(item, index: int):
 	var center = Vector2(item.get_meta("pve_anchor")) + Vector2(item.get_meta("pve_size")) * 0.5
 	item.global_position += Game.STORAGEBOX.pve_slot_rect(index).get_center() - item.to_global(center)
 
-func _storage_drop_points(item) -> Array:
-	# The cursor is what the player aims with; the dragged item's origin and
-	# visual center follow at a grab offset, so all three are accepted in turn.
-	var points = [item.get_global_mouse_position(), item.global_position]
-	if item.has_meta("pve_anchor") and item.has_meta("pve_size"):
-		var center = Vector2(item.get_meta("pve_anchor")) + Vector2(item.get_meta("pve_size")) * 0.5
-		points.append(item.to_global(center))
-	return points
-
-func _storage_drop_hovered(item) -> bool:
-	var rects = [Game.STORAGEBOX.getStorageRect()]
-	if Game.STORAGEBOX.has_meta("art_storage_slots"):
-		var slots: Array = Game.STORAGEBOX.get_meta("art_storage_slots")
-		if not slots.is_empty(): rects.append(slots[0].merge(slots[slots.size() - 1]))
-	for point in _storage_drop_points(item):
-		for rect in rects:
-			if rect.has_point(point): return true
-	return false
-
-func _storage_drop_slot(item) -> int:
-	var capacity = int(_flow().run.build.get("storage_capacity", 2))
-	for point in _storage_drop_points(item):
-		for slot in range(capacity):
-			if Game.STORAGEBOX.pve_slot_rect(slot).has_point(point): return slot
-	return -1
-
 func _storage_occupant(dragged_uid: String, slot: int) -> String:
-	if slot < 0: return ""
-	var storage = _flow().run.build.get("storage", [])
-	for entry_index in range(storage.size()):
-		var entry = storage[entry_index]
-		if str(entry.get("uid", "")) == dragged_uid: continue
-		if int(entry.get("slot", entry_index)) == slot: return str(entry.get("uid", ""))
+	var positions: Dictionary = _flow().placement.storage_positions(_flow().run.build)
+	for uid: String in positions:
+		if uid != dragged_uid and int(positions[uid]) == slot: return uid
 	return ""

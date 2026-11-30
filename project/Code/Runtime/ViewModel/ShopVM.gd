@@ -48,8 +48,8 @@ func refresh() -> void:
 		"step": int(run.get("step", 0)),
 		"character_id": str(run.get("character_id", "")),
 		"gold": int(run.get("gold", 0)),
-		"health": int(run.get("health", 0)),
-		"max_health": int(run.get("max_health", 0)),
+		"health": ceili(float(run.get("health", 0))),
+		"max_health": ceili(float(run.get("max_health", 0))),
 		"node_type": str(node.get("type", "")),
 		"route_pending": pending,
 		"route_candidates": candidates,
@@ -66,6 +66,7 @@ func _offer_views(slots: Array) -> Array[Dictionary]:
 		offers.append({
 			"definition_id": str(slot.get("definition_id", "")),
 			"kind": str(slot.get("kind", "")),
+			"cell_count": _flow.placement.local_cells(slot).size(),
 			"price": int(slot.get("price", 0)),
 			"discount_pct": float(slot.get("discount_pct", 0.0)),
 			"discounted": bool(slot.get("discounted", false)),

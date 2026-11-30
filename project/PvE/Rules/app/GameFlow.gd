@@ -105,7 +105,7 @@ func new_run(character_id: String, loadout_id: String, difficulty_id: String, se
 	seed_value = seed_value & 0xffffffff
 	if seed_value == 0: seed_value = 1
 	var seeder = DeterministicRNG.new(seed_value)
-	run = {"schema_version": 2, "game_version": "0.2.0", "content_version": str(db.value("content_version", "0.1.1")), "run_id": str(Time.get_unix_time_from_system()).replace(".", "_") + "_" + str(seed_value), "run_seed": seed_value, "rng": {"route": seeder.next_int(), "shop": seeder.next_int(), "reward": seeder.next_int(), "combat": seeder.next_int()}, "character_id": character_id, "loadout_id": loadout_id, "difficulty_id": difficulty_id, "act": 1, "step": 1, "health": float(character.starting_health), "max_health": float(character.max_health), "gold": int(loadout.starting_gold), "build": {"width": int(db.value("grid_width", 9)), "height": int(db.value("grid_height", 7)), "bags": [], "items": [], "storage": [], "storage_capacity": int(db.value("storage_start", 2))}, "shop": {}, "visit": 0, "next_uid": 10, "state": "RUN_SETUP", "route_candidates": [], "current_node": {}, "completed_nodes": [], "pending_rewards": [], "combat_checkpoint": {}, "logs": [], "run_effects": [], "events_seen": [], "recipes_discovered": [], "refreshes_total": 0, "interest_total": 0, "free_refreshes": 0, "started_at": Time.get_unix_time_from_system()}
+	run = {"schema_version": 2, "game_version": "0.2.0", "content_version": str(db.value("content_version", "0.1.1")), "run_id": str(Time.get_unix_time_from_system()).replace(".", "_") + "_" + str(seed_value), "run_seed": seed_value, "rng": {"route": seeder.next_int(), "shop": seeder.next_int(), "reward": seeder.next_int(), "combat": seeder.next_int()}, "character_id": character_id, "loadout_id": loadout_id, "difficulty_id": difficulty_id, "act": 1, "step": 1, "health": float(character.starting_health), "max_health": float(character.max_health), "gold": int(loadout.starting_gold), "build": {"width": int(db.value("grid_width", 9)), "height": int(db.value("grid_height", 7)), "bags": [], "items": [], "storage": [], "storage_capacity": int(db.value("storage_cap", 4))}, "shop": {}, "visit": 0, "next_uid": 10, "state": "RUN_SETUP", "route_candidates": [], "current_node": {}, "completed_nodes": [], "pending_rewards": [], "combat_checkpoint": {}, "logs": [], "run_effects": [], "events_seen": [], "recipes_discovered": [], "refreshes_total": 0, "interest_total": 0, "free_refreshes": 0, "started_at": Time.get_unix_time_from_system()}
 	run.build.bags.append(_entry(loadout.starting_bag_id, "starting_bag", 0, 0, 0))
 	if db.release_loadout(loadout_id):run["content_track"]=db.release_catalog.id
 	run["content_sha256"] = db.content_sha256
@@ -147,17 +147,28 @@ func continue_run() -> Dictionary:
 	# Validate the complete restore before replacing any live state.
 	var draft: Dictionary = loaded.data.duplicate(true)
 	if draft.state not in STATES: return _fail("save_invalid_state")
-	if not placement.validate(draft.build).ok: return _fail("save_invalid_layout")
+	var layout: Dictionary = placement.validate(draft.build)
+	if not layout.ok:
+		if layout.error not in ["out_of_bounds", "overlap", "unsupported_item"] or not _recover_changed_footprint_layout(draft):
+			return _fail("save_invalid_layout")
+	# Open the remaining slots in older saves without moving stored items.
+	draft.build.storage_capacity = maxi(int(draft.build.get("storage_capacity", 2)), int(db.value("storage_cap", 4)))
 	var restored_state = str(draft.state)
 	var content_changed = false
 	if draft.content_version != str(db.value("content_version", "0.1.1")) or draft.get("content_sha256", "") != db.content_sha256:
-		content_changed = true
+		var role_upgrade = _can_keep_role_upgrade_progress(draft)
+		content_changed = not role_upgrade
 		draft.content_version = str(db.value("content_version", "0.1.1"))
 		draft["content_sha256"] = db.content_sha256
 		if restored_state in ["COMBAT_PREPARE", "COMBAT_RUNNING"]:
-			draft.combat_checkpoint = {}
-			restored_state = "SHOP_PREPARE"
-		elif restored_state == "ROUTE_SELECT":
+			var checkpoint = draft.combat_checkpoint
+			if role_upgrade and checkpoint.get("player") is Dictionary and checkpoint.get("enemy") is Dictionary:
+				checkpoint.player["content_sha256"] = db.content_sha256
+				checkpoint.enemy["content_sha256"] = db.content_sha256
+			else:
+				draft.combat_checkpoint = {}
+				restored_state = "SHOP_PREPARE"
+		elif restored_state == "ROUTE_SELECT" and not role_upgrade:
 			draft.route_candidates = encounters.candidates(draft)
 	var restored_result: Dictionary = {}
 	if restored_state in ["COMBAT_PREPARE", "COMBAT_RUNNING"]:
@@ -179,6 +190,143 @@ func continue_run() -> Dictionary:
 	if content_changed: notification.emit("content_changed_return_to_shop" if restored_state == "SHOP_PREPARE" else "content_changed")
 	if bool(loaded.get("recovered", false)): notification.emit("save_backup_recovered")
 	return _update()
+
+# Restore layouts affected by a previously revised bag or item footprint.
+func _recover_changed_footprint_layout(draft: Dictionary) -> bool:
+	if str(draft.get("content_sha256", "")) == db.content_sha256:
+		return false
+	var revised_bags := ["expedition_folding_pack", "expedition_survey_frame", "expedition_beam_roll",
+		"bag_potion_belt", "bag_twin_wing", "bag_step_case", "bag_of_giving"]
+	var revised_items := [
+		"supply_elven_gemstone",
+		"supply_herb_pouch",
+		"caustic_coil",
+		"chain_blade",
+		"layered_plates",
+		"overdrive_ratchet",
+		"repeater_crossbow",
+		"tower_shield",
+		"transfusion_tube",
+		"execution_anvil",
+		"broad_axe",
+		"charging_weight",
+		"coal_burner",
+		"cooling_fan",
+		"counterweight",
+		"expedition_ember_lariat",
+		"expedition_overhang_scythe",
+		"field_manual",
+		"focus_prism",
+		"ignition_lens",
+		"momentum_gear",
+		"renewal_mortar",
+		"repair_kit",
+		"spiked_guard",
+		"spore_jar",
+		"star_compass",
+		"expedition_skillet_breakfast",
+		"plague_retort",
+		"wildfire_alembic",
+		"buckler",
+		"ember_stone",
+		"expedition_bone_stone",
+		"expedition_braided_placard",
+		"expedition_brightkindle",
+		"expedition_fog_lens",
+		"expedition_goodroad_token",
+		"expedition_kiln_coin",
+		"expedition_supply_ledger",
+		"expedition_trail_lookout",
+		"expedition_twin_current",
+		"expedition_wayfarer_cup",
+		"expedition_wildfire_badge",
+		"legacy_book_of_nature",
+		"legacy_card_white_eyes_blue_dragon",
+		"legacy_pet_rat_chef",
+		"legacy_strong_demonic_flask",
+		"quicksand_vial",
+		"regeneration_leaf",
+		"scout_lens",
+		"sling",
+		"supply_elven_charm",
+		"supply_priest_badge",
+		"travel_ration",
+		"clockwork_spring",
+		"expedition_lever_launch",
+		"expedition_ridge_hound",
+		"expedition_rimeglass_blade",
+		"expedition_tide_map",
+		"leather_wrap",
+		"legacy_pandamonium",
+		"stone_hammer",
+		"supply_battle_axe",
+		"supply_copper_watch",
+		"supply_ice_pack",
+	]
+	var build: Dictionary = draft.build.duplicate(true)
+	var revised: Array = build.bags.filter(func(entry): return entry.definition_id in revised_bags)
+	var changed_items: Array = build.items.filter(func(entry): return entry.definition_id in revised_items)
+	if revised.is_empty() and changed_items.is_empty():
+		return false
+	var seen := {}
+	for entry in build.bags + build.items + build.storage:
+		var uid := str(entry.uid)
+		if uid.is_empty() or uid in seen:
+			return false
+		seen[uid] = true
+	var items: Array = build.items.filter(func(entry): return entry.definition_id not in revised_items) + changed_items
+	build.items = []
+	build.bags = build.bags.filter(func(entry): return entry.definition_id not in revised_bags)
+	if not placement.validate(build).ok:
+		return false
+	var pending: Array = draft.pending_rewards.duplicate(true)
+	var displaced_bags: Array = []
+	for entry in revised:
+		if not placement.rotations(entry).has(int(entry.rotation)):
+			return false
+		var same: Dictionary = placement.preview(build, entry, int(entry.x), int(entry.y), int(entry.rotation))
+		if same.ok:
+			build = same.build
+		elif same.error in ["out_of_bounds", "overlap"]:
+			displaced_bags.append(entry)
+		else:
+			return false
+	for entry in displaced_bags:
+		_recover_displaced_entry(build, entry, "bag", pending)
+	var displaced_items: Array = []
+	for entry in items:
+		var same: Dictionary = placement.preview(build, entry, int(entry.x), int(entry.y), int(entry.rotation))
+		if same.ok:
+			build = same.build
+		elif same.error == "unsupported_item" or (entry.definition_id in revised_items and same.error in ["out_of_bounds", "overlap"]):
+			displaced_items.append(entry)
+		else:
+			return false
+	for entry in displaced_items:
+		_recover_displaced_entry(build, entry, "item", pending)
+	if not placement.validate(build).ok:
+		return false
+	draft.build = build
+	draft.pending_rewards = pending
+	return true
+
+func _recover_displaced_entry(build: Dictionary, entry: Dictionary, kind: String, pending: Array) -> void:
+	if placement.auto_place(build, entry).ok or placement.store(build, entry).ok:
+		return
+	pending.append({"kind": kind, "definition_id": entry.definition_id, "entry": entry,
+		"source": "reward", "type": "pending_item"})
+
+# Only the audited original catalogue and the previous role catalogue can
+# resume these saved snapshots across the content change.
+func _can_keep_role_upgrade_progress(draft: Dictionary) -> bool:
+	var upgrade: Dictionary = db.release_catalog.get("additive_role_upgrade", {})
+	if upgrade.is_empty() or db.content_sha256 != str(upgrade.get("to", "")) or str(draft.content_version) != str(db.value("content_version", "0.1.1")):
+		return false
+	var source_hash := str(draft.get("content_sha256", ""))
+	if source_hash.is_empty(): return false
+	if source_hash in [str(upgrade.get("from_previous", "")), str(upgrade.get("from_repaired", "")), str(upgrade.get("from_before_watch_rename", "")), str(upgrade.get("from_before_item_intake", ""))]:
+		return str(draft.character_id) in db.release_catalog.get("selectable_characters", [])
+	return source_hash in [str(upgrade.get("from", "")), str(upgrade.get("from_official", ""))] and str(draft.character_id) in ["armorer", "archer", "alchemist"]
 
 func go_main_menu() -> Dictionary:
 	var saved = _save()
@@ -273,12 +421,21 @@ func buy_at(index: int, x: int, y: int, rotation: int) -> Dictionary:
 	telemetry.record("item_purchased", {"item_id": purchased.entry.definition_id, "price": purchased.price, "act": run.act, "slot": index})
 	return _update()
 
-func sell(uid: String, confirmed: bool = false) -> Dictionary:
-	if screen_state != "SHOP_PREPARE": return _fail("wrong_state")
-	var before = run.duplicate(true)
+func _sale_error(uid: String, confirmed: bool) -> String:
+	if screen_state != "SHOP_PREPARE": return "wrong_state"
 	if not confirmed:
 		for candidate in crafting.candidates(run.build, int(run.act)):
-			if uid in candidate.get("material_uids", candidate.get("materials", [])): return _fail("confirm_sell_recipe_material")
+			if uid in candidate.get("material_uids", candidate.get("materials", [])): return "confirm_sell_recipe_material"
+	return ""
+
+func preview_sell(uid: String, confirmed: bool = false) -> Dictionary:
+	var error := _sale_error(uid, confirmed)
+	return economy.preview_sell(run, uid) if error.is_empty() else {"ok": false, "error": error}
+
+func sell(uid: String, confirmed: bool = false) -> Dictionary:
+	var error := _sale_error(uid, confirmed)
+	if not error.is_empty(): return _fail(error)
+	var before = run.duplicate(true)
 	var result = economy.sell(run, uid)
 	if not result.ok: return _fail(str(result.error))
 	edit_history.record(before, run)
@@ -313,7 +470,7 @@ func edit(command: String, uid: String = "", options: Dictionary = {}) -> Dictio
 	var result: Dictionary
 	match command:
 		"move": result = placement.move(run.build, uid, int(options.get("x", 0)), int(options.get("y", 0)), int(options.get("rotation", 0)))
-		"store": result = placement.remove(run.build, uid, true, int(options.get("slot", -1)))
+		"store": result = placement.remove(run.build, uid, true, int(options.get("storage_slot", options.get("slot", -1))))
 		"restore": result = placement.restore(run.build, uid)
 		"swap": result = placement.swap(run.build, uid, str(options.get("other_uid", "")))
 		"undo": result = edit_history.undo(run)
@@ -374,8 +531,6 @@ func start_combat() -> Dictionary:
 	if not valid.ok: return _fail(str(valid.error))
 	if run.build.items.is_empty(): return _fail("build_has_no_items")
 	if run.current_node.type == "merchant": return complete_node()
-	var tutorial_gate = tutorial.can_start(profile_service.profile, run, not crafting.candidates(run.build, int(run.act)).is_empty())
-	if not tutorial_gate.ok: return _fail(tutorial_gate.error)
 	var before = run.duplicate(true)
 	_transition("COMBAT_PREPARE")
 	var player = snapshots.player(run)
@@ -629,6 +784,52 @@ func skip_tutorial():
 		if step.id not in profile_service.profile.tutorial_completed: profile_service.profile.tutorial_completed.append(step.id)
 	_update()
 
+func move_selection(uid: String, members: Array, origin: Vector2i, angle: int, preview: bool = false) -> Dictionary:
+	if screen_state != "SHOP_PREPARE": return {"ok": false, "error": "wrong_state"}
+	var lead: Dictionary = placement.find(run.build, uid)
+	if lead.is_empty() or lead.layer == "storage": return {"ok": false, "error": "missing_item"}
+	var build: Dictionary = run.build.duplicate(true)
+	var chosen := {uid: true}
+	for member: String in members: chosen[member] = true
+	var bag_coverage: Dictionary = {}
+	for bag: Dictionary in build.bags:
+		if chosen.has(str(bag.uid)):
+			for cell: Vector2i in placement.cells(bag): bag_coverage[cell] = true
+	if not bag_coverage.is_empty():
+		for item: Dictionary in build.items:
+			if placement.cells(item).all(func(cell): return bag_coverage.has(cell)):
+				chosen[str(item.uid)] = true
+	var pivot := Vector2i(int(lead.entry.x), int(lead.entry.y))
+	var turns := posmod(angle - int(lead.entry.rotation), 360) / 90
+	var lead_min := _selection_rotated_origin(placement.cells(lead.entry), pivot, turns)
+	var moved := 0
+	for entry: Dictionary in build.bags + build.items:
+		if not chosen.has(str(entry.uid)): continue
+		var rotation: int = placement.equivalent_rotation(entry, posmod(int(entry.rotation) + turns * 90, 360))
+		if rotation < 0: return {"ok": false, "error": "rotation"}
+		var cell := origin + _selection_rotated_origin(placement.cells(entry), pivot, turns) - lead_min
+		entry.x = cell.x
+		entry.y = cell.y
+		entry.rotation = rotation
+		moved += 1
+	if moved != chosen.size(): return {"ok": false, "error": "missing_item"}
+	var valid: Dictionary = placement.validate(build)
+	if not valid.ok: return valid
+	if preview: return {"ok": true, "error": "", "build": build}
+	var before := run.duplicate(true)
+	run.build = build
+	edit_history.record(before, run)
+	mark_tutorial("place_item")
+	return _update()
+
+func _selection_rotated_origin(cells: Array, pivot: Vector2i, turns: int) -> Vector2i:
+	var minimum := Vector2i(2147483647, 2147483647)
+	for point: Vector2i in cells:
+		var relative := point - pivot
+		for turn in turns: relative = Vector2i(-relative.y, relative.x)
+		minimum = minimum.min(relative)
+	return minimum
+
 # Native bags carry their contained items. Validate the entire transformed build
 # before committing; rejected drops preserve gold, RNG, history and every UID.
 func move_bag_with_contents(uid: String, options: Dictionary = {}) -> Dictionary:
@@ -656,8 +857,8 @@ func move_bag_with_contents(uid: String, options: Dictionary = {}) -> Dictionary
 		for cell in placement.cells(item):
 			if cell not in old_cells: contained = false; break
 		if not contained: continue
-		var item_rotation = posmod(int(item.rotation) + turns * 90, 360)
-		if item_rotation not in placement.rotations(item): return {"ok": false, "error": "rotation"}
+		var item_rotation: int = placement.equivalent_rotation(item, posmod(int(item.rotation) + turns * 90, 360))
+		if item_rotation < 0: return {"ok": false, "error": "rotation"}
 		var new_minimum = Vector2i(2147483647, 2147483647)
 		for cell in placement.cells(item):
 			var transformed = Vector2i(cell) - Vector2i(int(original.x), int(original.y))

@@ -139,6 +139,7 @@ func set_software_cursor(value):
 		Game.cursor = Game.Cursor.SOFTWARE_SMALL
 	else:
 		Game.cursor = Game.Cursor.HARDWARE_SMALL
+	Game.refreshHandCursor.call_deferred(true)
 	return value
 
 func set_fps_limit(value):

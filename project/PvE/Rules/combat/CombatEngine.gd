@@ -246,7 +246,7 @@ func _actor(snapshot: Dictionary, side: int) -> Dictionary:
 		"crit_chance": float(stats.get("crit_chance", 0.05)), "crit_multiplier": float(stats.get("crit_multiplier", 1.5)),
 		"damage_scalar": float(stats.get("damage_scalar", 1.0)), "status_scalar": float(stats.get("status_scalar", 1.0)),
 		"statuses": {}, "modifiers": [], "sources": {}, "ordered_sources": [], "starvation": 0.0, "starvation_until_tick": 0, "total_healing": 0.0,
-		"peak_armor": 0.0, "low_health_emitted": false, "negative_seen": {}, "weapon_shapes_seen": {},
+		"peak_armor": 0.0, "low_health_emitted": false, "negative_seen": {}, "weapon_shapes_seen": {}, "first_hit_order": {},
 		"phase": 1, "phases": snapshot.get("boss_phases", []), "pending_phase": 0, "phase_due": -1,
 		"boss_next_tick": -1, "boss_params": {}, "boss_enraged": false, "snapshot": snapshot}
 	var ordered: Array = snapshot.items.duplicate(true)
@@ -260,7 +260,7 @@ func _actor(snapshot: Dictionary, side: int) -> Dictionary:
 	for passive in snapshot.get("passives", []):
 		var row = passive.duplicate(true)
 		row["internal_cooldown"] = 0.0
-		row["target_selector"] = "self"
+		row["target_selector"] = str(Params.parse_params(row.get("effect_params", "")).get("target", "self"))
 		row["spatial_template_id"] = "none"
 		_register_source(actor, {"instance_id": "__passive__:" + str(row.id), "def_id": str(row.id), "effects": [row], "category": 0, "tags": []})
 	for bag in snapshot.get("bag_effects", []): _register_source(actor, {"instance_id": "__bag__:" + str(bag.id), "def_id": str(bag.id), "effects": [bag], "phase": int(bag.get("phase", 1)), "category": 1, "tags": []})
@@ -397,7 +397,8 @@ func _emit_trigger(trigger: String, side: int, parent: Dictionary, payload: Dict
 			var origin_id = str(merged.get("trigger_source_id", ""))
 			if trigger in ["target_activated", "attack_hit", "critical_hit", "status_applied"] and template != "none":
 				if not item.relations.get(template, []).has(origin_id): continue
-			if trigger == "target_activated" and template == "none" and origin_id != id: continue
+			if trigger == "target_activated" and template == "none" and origin_id != id:
+				if not id.begins_with("__passive__:") or not Params.parse_params(row.get("condition_params", "")).has("origin_tag"): continue
 			rows.append(row)
 		if rows.is_empty(): continue
 		var event = _event(side, id, "activate", _priority(trigger), merged, int(parent.get("depth", 0)), str(parent.root_id))
@@ -415,6 +416,17 @@ func condition(row: Dictionary, item: Dictionary, event: Dictionary) -> bool:
 	var internal = float(row.get("internal_cooldown", _trigger_default(row.get("trigger_id", ""))))
 	if tick - int(item.last_effect_tick.get(effect_id, -1000000)) < int(ceil(internal / step)): return false
 	if str(item.instance_id).begins_with("__passive__:"):
+		var triggering_item = source(event.side, str(event.payload.get("trigger_source_id", "")))
+		if params.has("origin_def") and str(triggering_item.get("def_id", "")) not in str(params.origin_def).split("_or_"): return false
+		if params.has("origin_tag") and not triggering_item.get("tags", []).has(str(params.origin_tag)): return false
+		if params.has("after_def") or params.has("after_tag"):
+			var order := int(event.payload.get("hit_order", -1))
+			var def_hit := int(actor.first_hit_order.get("def:" + str(params.get("after_def", "")), order))
+			var tag_hit := int(actor.first_hit_order.get("tag:" + str(params.get("after_tag", "")), order))
+			if mini(def_hit, tag_hit) >= order: return false
+		if params.has("installed_definition"):
+			if not actor.sources.values().any(func(candidate): return candidate.active and str(candidate.def_id) == str(params.installed_definition)):
+				return false
 		if params.has("distinct_weapon_shapes"):
 			var origin = source(event.side, str(event.payload.get("trigger_source_id", "")))
 			var shape_id = str(origin.get("shape_id", ""))
@@ -499,6 +511,14 @@ func damage(event: Dictionary, target_side: int, base: float, kind: String, stat
 		item_stats[stats_key].damage += actual + absorbed
 		item_stats[stats_key].health_damage += actual
 	log_event(event, "STATUS_DAMAGE" if not status_id.is_empty() else kind.to_upper(), target_side, actual, {"armor_absorbed": absorbed, "critical": critical, "status_id": status_id})
+	var hit_order := consumed_events
+	if side != target_side and status_id.is_empty() and not item.is_empty() and kind in ["physical_damage", "true_damage"]:
+		var first_hits: Dictionary = attacker.first_hit_order
+		var key := "def:" + str(item.def_id)
+		if not first_hits.has(key): first_hits[key] = hit_order
+		for tag in item.tags:
+			key = "tag:" + str(tag)
+			if not first_hits.has(key): first_hits[key] = hit_order
 	if kind == "physical_damage" and actual > 0.0 and statuses.value(attacker, "lifesteal") > 0.0:
 		heal(event, side, actual * statuses.value(attacker, "lifesteal"), true)
 	if previous_armor > 0.0 and float(target.armor) <= 0.0: _armor_broken(target, event)
@@ -511,8 +531,9 @@ func damage(event: Dictionary, target_side: int, base: float, kind: String, stat
 		damage(reflected,side,statuses.value(target,"thorns"),"true_damage","thorns")
 		if finished:return
 	if kind == "physical_damage":
-		_emit_trigger("attack_hit", side, event, {"trigger_source_id": event.source_id, "life_damage": actual})
-		if critical: _emit_trigger("critical_hit", side, event, {"trigger_source_id": event.source_id, "life_damage": actual})
+		var hit = {"trigger_source_id": event.source_id, "life_damage": actual, "hit_order": hit_order}
+		_emit_trigger("attack_hit", side, event, hit)
+		if critical: _emit_trigger("critical_hit", side, event, hit)
 	if actual > 0.0: _emit_trigger("damage_taken", target_side, event, {"damage": actual, "trigger_source_id": event.source_id})
 	_check_low_health(target, event)
 	_check_boss_phase(target, event)

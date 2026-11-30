@@ -19,6 +19,9 @@ static func preset(subject: Receiver):
 
 static func setItem(subject: Receiver, _item):
 
+	if subject.rarityLabel.has_meta("shop_rarity_badge"):
+		subject.rarityLabel.remove_theme_stylebox_override("normal")
+		subject.rarityLabel.remove_meta("shop_rarity_badge")
 	subject.set_physics_process(false)
 	subject.spacer2.custom_minimum_size.x = 15
 	subject.vboxcontainer.size.x = 470
@@ -178,13 +181,27 @@ static func _set_pve_identity(subject: Receiver):
 	var rarity = Expedition.db.get_row("rarities", str(definition.get("rarity", "common")))
 	subject.rarityLabel.text = Expedition.t(str(rarity.name_key))
 	subject.rarityLabel.set("theme_override_colors/font_color", Game.rarityColors[subject.item.getRarity()].lightened(0.6))
-	var tags = PackedStringArray()
+	var owner_pool = str(definition.get("owner_pool", "public"))
+	var count: int = subject.item.getNumCells()
+	var details: Array[String] = []
+	var tags := PackedStringArray()
 	for tag_id in Expedition.db.list_values(definition.get("tags", "")):
 		var tag = Expedition.db.get_row("tags", str(tag_id))
 		if tag.is_empty(): continue
 		var tag_name = Expedition.t(str(tag.name_key))
 		tags.append(tag_name)
-		subject.addSubDescription(subject.highlight(tag_name) + ": " + Expedition.t(str(tag.description_key)), false)
+		details.append(subject.highlight(tag_name) + ": " + Expedition.t(str(tag.description_key)))
+	if count > 0:
+		var footprint := Expedition.bilingual("占用 %d 格", "Footprint: %d cells") % count
+		var hero: Dictionary = Expedition.db.get_row("characters",owner_pool)
+		if not hero.is_empty():
+			footprint += " · " + Expedition.t(str(hero.name_key))
+		if details.is_empty():
+			details.append(footprint)
+		else:
+			details[-1] += "  ·  " + footprint
+	for line in details:
+		subject.addSubDescription(line,false)
 	subject.typeLabel.show()
 	subject.typeLabel.text = " · ".join(tags) if not tags.is_empty() else Expedition.bilingual("背包", "Bag")
 	subject.extraTypesLabel.text = ""
@@ -388,6 +405,9 @@ static func addProperty(subject: Receiver, stat: int, _name, value, modified: in
 		prop.setPerSecond(perSecondStr, perSecondModified)
 
 static func discard(subject: Receiver):
+	if not subject.is_inside_tree():
+		if subject.get_parent() == null: subject.queue_free()
+		return
 	Game.lastHideItemTooltipFrame = Util.getFrameCounter_process()
 	if Game.lastShowItemTooltipFrame == - 1:
 		Game.lastShowItemTooltipFrame = Game.lastHideItemTooltipFrame

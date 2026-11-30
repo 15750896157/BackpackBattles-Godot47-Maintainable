@@ -117,13 +117,12 @@ func _eligible(run: Dictionary) -> Array:
 		# 物品池只按归属过滤：公共物品人人可见，职业专属只对本人开放。
 		# 包内带 shop_all_classes 的背包会让所有职业物品进入商店。
 		# 带 hold 标签的物品属于未上线角色，暂不进入任何池。
-		if "hold" in db.list_values(str(row.get("tags", ""))): continue
+		if "hold" in db.list_values(str(row.get("tags", ""))) or not db.intake_item_visible_for_track(run, str(row.id)): continue
 		if bool(row.get("shop_enabled", false)) and not bool(row.get("crafted_only", false)) and int(row.get("chapter_min", 1)) <= int(run.get("act", 1)) and (all_classes or str(row.get("owner_pool", "public")) in ["public", str(run.get("character_id", ""))]):
 			row["kind"] = "item"
 			result.append(row)
 	for row in db.rows("bags"):
-		if db.release_contains("bags",row.id)!=db.release_run(run):continue
-		if str(row.get("availability", "")) == "shop" and int(row.get("chapter_min", 1)) <= int(run.get("act", 1)):
+		if db.bag_availability_for_track(run, row) == "shop" and int(row.get("chapter_min", 1)) <= int(run.get("act", 1)):
 			row["kind"] = "bag"
 			row["owner_pool"] = "public"
 			result.append(row)

@@ -251,6 +251,12 @@ func close_popup():
 	AssetStream.release_metadata()
 
 func view_return():
+	if current_page == "EVENT" and flow.screen_state == "EVENT" and flow.run.current_node.get("event_id", "") == "event_barter_table":
+		menus.new_journey_model().choose_event_action("event_barter_table_leave")
+		return
+	if current_page == "RUN_RESULT":
+		await return_to_title()
+		return
 	close_popup()
 	render_state(true)
 
@@ -258,7 +264,6 @@ func show_settings():
 	preferences.show_page()
 
 func notice(key: String):
-	if key == "tutorial_action_required": show_ui_guide();return
 	if toast == null: return
 	var message := t("ui.confirm_overwrite" if key == "confirm_overwrite_run" else key)
 	hud_vm.show_notice(t("ui.generic_error") if message == key else message)
@@ -601,7 +606,7 @@ func _process(delta: float):
 		_apply_timeline()
 		show_battle_result()
 	hud_vm.advance(delta)
-	tutorial_hint.visible = active and toast_time <= 0
+	tutorial_hint.visible = active and Game.state == Game.State.Shop and not panel.visible and toast_time <= 0 and not tutorial_hint.text.is_empty()
 	if not flow.run.is_empty() and flow.screen_state != "MAIN_MENU": flow.run.play_seconds = float(flow.run.get("play_seconds", 0)) + delta
 	if flow.screen_state == "COMBAT_RUNNING" and native_battle_ready and Game.state == Game.State.Combat and not art.curtain.busy and not route_in_progress():
 		flow.advance_combat(delta)
@@ -649,13 +654,11 @@ func _play_events():
 		elif event.type == "ITEM_ACTIVATED":
 			for item in actor.INVENTORY.getItems():
 				if str(item.get_meta("pve_uid", "")) == str(event.get("source_uid", event.get("source", ""))):
-					if not bool(preferences.values.reduce_effects): item.playActivationAnimation()
 					if item.isWeapon() and not bool(preferences.values.reduce_motion): actor.playAttackAnimation()
 					break
 		elif event.type in ["PHYSICAL_DAMAGE", "TRUE_DAMAGE", "STATUS_DAMAGE"]:
 			var target = Game.PLAYER if int(event.target_side) == 0 else Game.OPPONENT
-			if target.damageAnimation.has_animation("Hit") and not bool(preferences.values.reduce_flash): target.damageAnimation.play("Hit")
-			if not bool(preferences.values.reduce_effects): Util.spawnNumberLabel(Game.EventType.CriticalDamage if bool(event.get("critical", false)) else Game.EventType.DealDamage, target.randDmgNumberPos(), target.randDmgNumberDir(), int(ceil(float(event.value))))
+			Util.spawnNumberLabel(Game.EventType.CriticalDamage if bool(event.get("critical", false)) else Game.EventType.DealDamage, target.randDmgNumberPos(), target.randDmgNumberDir(), int(ceil(float(event.value))))
 			var now = Time.get_ticks_msec() / 1000.0
 			if now - last_audio_tick >= 0.08:
 				Sound.playSound(load("res://Audio/Sound/Impact.ogg"), -15)
@@ -714,7 +717,18 @@ func render_state(force: bool = false, settling_route: bool = false):
 	elif state in ["ACT_RESULT", "RUN_RESULT"]: show_summary()
 
 func update_tutorial_hint():
-	if tutorial_hint != null: tutorial_hint.text = ""; tutorial_hint.hide()
+	if tutorial_hint == null:
+		return
+	tutorial_hint.text = ""
+	if flow.screen_state != "SHOP_PREPARE" or bool(flow.run.get("route_pending", false)):
+		return
+	if int(flow.run.get("visit", 0)) != 1:
+		return
+	var completed: Array = flow.profile_service.profile.tutorial_completed
+	if "tutorial_05_buy" not in completed:
+		tutorial_hint.text = bilingual("把商品拖到背包的亮格上，就能购买。", "Drag an item onto highlighted backpack cells to buy it.")
+	elif "tutorial_02_rotate" not in completed:
+		tutorial_hint.text = bilingual("拿起可旋转的物品，滚动鼠标或点旋转按钮。", "Pick up a rotatable item, then scroll or use the rotate buttons.")
 
 var route_mount_pending := false
 
@@ -817,6 +831,11 @@ func toggle_developer_mode():
 func _block_menu_scroll(event:InputEvent):
 	if not initialized or panel==null or not panel.visible:return
 	if (event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_LEFT,MOUSE_BUTTON_WHEEL_RIGHT]) or event is InputEventPanGesture:
+		for scroll: ScrollContainer in panel.find_children("*", "ScrollContainer", true, false):
+			if current_page != "COMBAT_LOG" and not scroll.has_meta("enemy_intel_scroll"): continue
+			if not scroll.is_visible_in_tree(): continue
+			var local: Vector2 = scroll.get_global_transform_with_canvas().affine_inverse() * event.position
+			if Rect2(Vector2.ZERO, scroll.size).has_point(local): return
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent):

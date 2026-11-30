@@ -10,12 +10,14 @@ static func key_for(cells: Array) -> String:
 	if cells.size() == 2 and bounds == Vector2i(1,2): return "bag2"
 	return ""
 
-static func apply(item, cells: Array, anchor: Vector2, size: Vector2, shop_view: bool, storage_view: bool):
-	if not item.isBag(): return
+static func apply(item, cells: Array, anchor: Vector2, size: Vector2, shop_view: bool, storage_view: bool, use_prepared_layout: bool = false):
+	if not item.isBag() or use_prepared_layout: return
 	var key = key_for(cells)
 	var id=str(item.get_meta("pve_definition_id",""))
 	var definition=Expedition.db.get_row("bags",id)
 	var configured=str(definition.get("icon_ref",""))
+	var art_override := preload("res://PvE/Art/SuppliedArt.gd").bag_image_override(id)
+	if not art_override.is_empty(): configured = art_override
 	var release=configured.begins_with("res://Art/Supplied20261102/")
 	if not key.is_empty():
 		var supplied = preload("res://PvE/Art/SuppliedArt.gd").ui_path(key)
@@ -23,12 +25,14 @@ static func apply(item, cells: Array, anchor: Vector2, size: Vector2, shop_view:
 		item.sprite.texture = AssetStream.resources.get(path) if AssetStream.resources.has(path) else load(path)
 		item.sprite.centered = true; item.sprite.offset = Vector2.ZERO
 		for child in item.sprite.find_children("*","Sprite2D",true,false): child.hide()
-		var area = Vector2(184,150) if shop_view else Vector2.ONE*98 if storage_view else size*80.0*1.025
+		# Keep these narrow portraits inside the grid at each right-angle turn.
+		var grid_fill := 0.99 if id in ["expedition_canvas_tube", "expedition_narrow_cover"] else 1.025
+		var area = Vector2(184,150) if shop_view else Vector2.ONE*98 if storage_view else size*80.0*grid_fill
 		if storage_view and Game.STORAGEBOX.has_meta("art_storage_slots"):area=Game.STORAGEBOX.pve_slot_rect(0).size-Vector2(6,6)
 		var image_size = item.sprite.texture.get_size()
 		var factor = area / image_size
 		if shop_view or storage_view or release: factor = Vector2.ONE*minf(factor.x,factor.y)
-		item.sprite.modulate=Color(Expedition.db.release_catalog.get("bag_tints",{}).get(id,"#ffffff"))
+		item.sprite.modulate=Color.WHITE if not art_override.is_empty() else Color(Expedition.db.release_catalog.get("bag_tints",{}).get(id,"#ffffff"))
 		item.spriteScale = factor; item.setSpriteScale(factor)
 		item.sprite.position = anchor+size*40.0
 		item.set_meta("polish_bag_art",key)

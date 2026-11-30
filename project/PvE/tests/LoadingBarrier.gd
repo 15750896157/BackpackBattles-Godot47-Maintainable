@@ -8,10 +8,6 @@ static func wait_idle(tree: SceneTree, timeout: float = 25.0) -> bool:
 		busy = busy or Expedition.syncing or Expedition.entering_shop or Expedition.combat_loading or Expedition.route_in_progress()
 		if Expedition.art != null and Expedition.art.curtain != null: busy = busy or Expedition.art.curtain.busy
 		if is_instance_valid(Expedition.loading_screen):busy=busy or not Expedition.loading_screen.mode.is_empty()
-		if Expedition.transitions != null:
-			busy = busy or is_instance_valid(Expedition.transitions.closing_ghost)
-			var popup = Expedition.transitions.popup_tween
-			busy = busy or (popup != null and popup.is_valid() and popup.is_running())
 		if is_instance_valid(Game.wardrobe): busy = busy or Game.wardrobe.skin_building
 		stable = 0 if busy else stable + 1
 		if stable >= 4: return true

@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" load_steps=5 format=3]
+
+[ext_resource type="Shader" path="res://Art/Shader/Booze.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://Art/Assets/Noise/LavaNoise.png" id="2"]
+
+[sub_resource type="Gradient" id="Gradient_red"]
+offsets = PackedFloat32Array(0.320313, 0.363281, 0.448625, 0.632979, 1)
+colors = PackedColorArray(1, 0.36, 0.2, 0, 1, 0.48, 0.25, 1, 0.94, 0.19, 0.13, 0.97, 0.84, 0.11, 0.09, 1, 0.58, 0.03, 0.055, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_red"]
+resource_local_to_scene = true
+gradient = SubResource("Gradient_red")
+width = 200
+
+[resource]
+resource_local_to_scene = true
+shader = ExtResource("1")
+shader_parameter/direction = Vector2(-0.2538, 2.3444)
+shader_parameter/angle = 1.5708
+shader_parameter/gradient = SubResource("GradientTexture1D_red")
+shader_parameter/bubbleNoise = ExtResource("2")
+shader_parameter/noiseScale = Vector2(8, 6)
+shader_parameter/foaminess = 0.0624007
+shader_parameter/foamOffset = Vector2(-0.000130208, 1.87784)
+shader_parameter/levelOffset = 0.0

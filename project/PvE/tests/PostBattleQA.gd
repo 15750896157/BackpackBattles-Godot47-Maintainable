@@ -29,6 +29,14 @@ func run_tests():
 	await settle()
 	if "--postbattle-reopen" in OS.get_cmdline_user_args():
 		await reopen();finish();return
+	if "--workbook-volcano" in OS.get_cmdline_user_args():
+		check_four_reward_candidates()
+		for row in Expedition.db.rows("tutorial_steps"):
+			Expedition.flow.profile_service.profile.tutorial_completed.append(row.id)
+		await capture_workbook_battle(true)
+		await capture_workbook_battle(false)
+		finish()
+		return
 	for row in Expedition.db.rows("tutorial_steps"):Expedition.flow.profile_service.profile.tutorial_completed.append(row.id)
 	var roles: Array = ["armorer","archer","alchemist"]
 	for role in roles:
@@ -134,7 +142,28 @@ func edge_cases():
 	check(flow.start_combat().ok,"overflow fixture starts real deterministic combat")
 	flow.advance_combat(10000)
 	check(int(flow.combat_result.winner_side)==0,"overflow fixture wins")
+	var model_script = load("res://Code/Runtime/ViewModel/LootVM.gd")
+	var words = func(zh: String, _en: String): return zh
+	flow.run.reward_selected = true
+	var model = model_script.new(flow, words, Expedition.t, Expedition.enemy_name, Expedition.effect_text)
+	var snapshot: Dictionary = model.snapshot()
+	check(snapshot.footer.get("name") == "LootSkipGold", "fresh victory ignores previous node reward_selected")
 	flow.confirm_combat()
+	flow.run.reward_selected = true
+	var selected_snapshot: Dictionary = model.snapshot()
+	check(selected_snapshot.cards.is_empty(), "already selected reward hides actionable cards")
+	flow.run.reward_selected = false
+	flow.run.reward_choices = [{"type":"free_refresh", "params":{"amount":1,"duration_nodes":2}}]
+	var refresh_snapshot: Dictionary = model.snapshot()
+	check(refresh_snapshot.cards.size() == 1 and refresh_snapshot.cards[0].icon_key == "refresh", "free refresh reward is marked with the shop bell, not a healing heart")
+	var battle_node: Dictionary = flow.run.current_node.duplicate(true)
+	flow.run.current_node = {"type":"event","event_id":"event_abandoned_cart"}
+	flow.run.reward_selected = true
+	model = model_script.new(flow, words, Expedition.t, Expedition.enemy_name, Expedition.effect_text)
+	snapshot = model.snapshot()
+	check(snapshot.title == "事件完成" and snapshot.subtitle.is_empty(), "event settlement does not display stale combat victory or time")
+	flow.run.current_node = battle_node
+	flow.run.reward_selected = false
 	for index in 64:
 		if not flow.placement.auto_place(flow.run.build,flow._entry("healing_herb","full_"+str(index))).ok:break
 	for index in int(flow.run.build.storage_capacity):
@@ -157,6 +186,144 @@ func edge_cases():
 		check(int(flow.combat_result.winner_side)==0,"boss fixture wins: "+str(act))
 		check(flow.claim_loot(0).ok,"one-step boss loot: "+str(act))
 		check((flow.screen_state=="SHOP_PREPARE" and int(flow.run.act)==2 and flow.run.route_pending) if act==1 else flow.screen_state=="RUN_RESULT","chapter advance or final victory remains reachable: "+str(act))
+
+func check_four_reward_candidates() -> void:
+	var tables := {"reward_normal":"normal_combat","reward_danger":"danger_combat","reward_elite":"elite_combat","reward_boss":"boss"}
+	for table: String in tables:
+		for act in range(1,4):
+			var state := {"act":act,"rng":{"reward":818},"character_id":"armorer","current_node":{"type":tables[table]}}
+			var choices: Array = Expedition.flow.rewards.generate(state,table)
+			var ids := choices.map(func(reward): return reward.id)
+			check(choices.size() == 4 and ids.all(func(id): return ids.count(id) == 1),
+				"%s act %d offers four actual reward entries" % [table,act])
+
+func capture_workbook_battle(win: bool) -> void:
+	var flow: GameFlow = Expedition.flow
+	var created: Dictionary = Expedition.create_run("armorer","armorer_blades","tutorial",818,true)
+	check(created.ok,"workbook battle creates an isolated real run")
+	if not created.ok:
+		return
+	flow.skip_tutorial()
+	# Use the act pictured in the workbook. Chapter, combat, scenery and result
+	# still pass through the ordinary game flow and native rendering.
+	flow.run.act = 3
+	flow.run.step = 1
+	var planned: Dictionary = flow.encounters.generate_act(flow.run)
+	check(planned.ok,"volcano chapter has configured encounters")
+	if not planned.ok:
+		return
+	flow.run.route_candidates = flow.encounters.candidates(flow.run)
+	var selected := 0
+	if not win:
+		flow.run.health = 1
+		selected = workbook_loss_route(flow)
+		check(selected>=0,"finds a configured volcano encounter that can win")
+		if selected<0:
+			return
+	var route: Dictionary = flow.choose_route(selected)
+	check(route.ok,"a generated volcano route opens the shop")
+	if not route.ok:
+		return
+	await settle()
+	if not await wait_for(func(): return Game.state==Game.State.Shop and not Expedition.syncing):
+		check(false,"volcano shop is ready")
+		return
+	flow.run.health = 1500 if win else 1
+	if win:
+		flow.run.max_health = 1500
+	Game.startCombatButton.activateButton()
+	if not await wait_for(func(): return Expedition.native_battle_ready and Game.state==Game.State.Combat):
+		check(false,"volcano battle is ready")
+		return
+	var backdrop: Sprite2D = Game.combatSceneNode.backgroundNode.get_node("Desert")
+	check(backdrop.texture.resource_path.ends_with("/bg_chapter3_volcano.png"),"actual battle uses the workbook volcano scenery")
+	flow.advance_combat(10000)
+	var button_name := "LootChoice_0" if win else "LootReturnHome"
+	if not await wait_for(func(): return node_named(button_name)!=null and not Expedition.art.curtain.busy):
+		check(false,"result matches expected live battle outcome")
+		return
+	await settle()
+	check(int(flow.combat_result.winner_side) == (0 if win else 1),"result came from the combat simulator")
+	if win:
+		var choices: Array = flow.loot_choices()
+		var buttons: Array[Node] = Expedition.panel.find_children("LootChoice_*","TextureButton",true,false)
+		check(choices.size() == 4 and buttons.size() == 4,"four real reward choices are visible")
+		for index in mini(buttons.size(),choices.size()):
+			check(buttons[index].get_meta("reward") == choices[index] and not buttons[index].disabled,
+				"reward card %d is bound to its actual reward" % (index+1))
+	# A rejected double claim in the preceding case may still have a timed notice.
+	check(await wait_for(func(): return Expedition.toast_time <= 0,8.0),"temporary notifications clear before the reference capture")
+	await shot("workbook-win" if win else "workbook-loss")
+	if win:
+		await click(node_named("LootStatistics"))
+		await settle()
+		check(node_named("LootStats_0")!=null and node_named("LootStats_1")!=null,"workbook battle statistics open through the visible control")
+		var event_link := node_named("LogEvents") as TextureButton
+		check(event_link != null and event_link.position.y < 410,"battle events open from the VS emblem inside the heading")
+		var rows := Expedition.panel.find_children("StatItem_*","Label",true,false)
+		check(not rows.is_empty() and rows.all(func(label): return not "被动" in label.text and label.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING),"equipment summary keeps full item names and excludes character passives")
+		await shot("workbook-stats")
+		await click(node_named("LogEvents"))
+		await settle()
+		var events_open := node_named("LogNext") != null
+		check(events_open,"event history opens from the compact statistics panel")
+		if events_open:
+			await click(node_named("LogStatsTab"))
+			await settle()
+		var scroll: ScrollContainer = node_named("StatsScroll_0")
+		if scroll != null:
+			var wheel := InputEventMouseButton.new()
+			wheel.position = scroll.get_global_rect().get_center()
+			wheel.global_position = wheel.position
+			wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+			for pressed in [true,false]:
+				wheel.pressed = pressed
+				get_viewport().push_input(wheel,true)
+			await settle()
+		check(scroll != null and scroll.scroll_vertical > 0,"item totals and detail remain scrollable on the compact panel")
+		await click(node_named("CloseMenu"))
+		await settle()
+		var choices: Array = flow.loot_choices()
+		if choices.size() == 4 and node_named("LootChoice_3") != null:
+			var expected: Dictionary = choices[3]
+			await click(node_named("LootChoice_3"))
+			await settle()
+			check(flow.screen_state == "SHOP_PREPARE","the fourth reward can be claimed and returns to the actual shop")
+			var events := FileAccess.get_file_as_string(flow.telemetry.path).strip_edges().split("\n")
+			var claims: Array[Dictionary] = []
+			for row in events:
+				var event = JSON.parse_string(row)
+				if event is Dictionary and event.get("metric") == "reward_selected":
+					claims.append(event.data)
+			check(claims.size() == 1 and claims[0].reward_id == expected.id,"only the selected fourth reward is granted")
+			check(not flow.claim_loot(3).ok,"the fourth reward cannot be claimed twice")
+		else:
+			check(false,"the visible fourth reward is available after reopening the result")
+		await Expedition.return_to_title()
+	else:
+		await click(node_named("LootReturnHome"))
+	await settle()
+	check(Game.state==Game.State.Title,"workbook battle ends back at title")
+
+func workbook_loss_route(flow: GameFlow) -> int:
+	# Preflight a copy of the deterministic combat RNG, then play the selected
+	# encounter normally. A low-health hero can still beat some early builds.
+	var rng := DeterministicRNG.new(int(flow.run.rng.combat))
+	var combat_seed: int = rng.next_int()
+	var player: Dictionary = flow.snapshots.player(flow.run)
+	for route_seed in range(1800,1840):
+		flow.run.rng.route = route_seed
+		if not flow.encounters.generate_act(flow.run).ok:
+			continue
+		flow.run.route_candidates = flow.encounters.candidates(flow.run)
+		for index in flow.run.route_candidates.size():
+			var enemy: Dictionary = flow.snapshot_enemy(flow.run.route_candidates[index])
+			if not enemy.get("ok",false):
+				continue
+			var predicted: Dictionary = flow.combat.simulate(player,enemy,combat_seed)
+			if predicted.get("winner_side",-1) == 1:
+				return index
+	return -1
 
 func reopen():
 	var expected_path: String = ""

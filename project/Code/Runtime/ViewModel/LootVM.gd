@@ -1,5 +1,13 @@
 extends ViewModel
 ## Projects the shared battle result and reward selection. GameFlow owns all mutations.
+const REWARD_ICONS := {
+	"gold": "coin",
+	"heal_pct": "heart",
+	"free_refresh": "refresh",
+	"recipe_discovery": "codex",
+	"upgrade_item": "badge_gold",
+}
+
 var _flow: GameFlow
 var _words: Callable
 var _translate: Callable
@@ -19,17 +27,23 @@ func _init(flow: GameFlow, words: Callable, translate: Callable, enemy_name: Cal
 	_node = flow.run.get("current_node", {}).duplicate(true)
 
 func snapshot() -> Dictionary:
-	var result: Dictionary = _flow.combat_result if not _flow.combat_result.is_empty() else _flow.run.get("last_combat_result", {})
+	var node_type := str(_node.get("type", ""))
+	var is_battle := node_type.ends_with("combat") or node_type == "boss"
+	var result: Dictionary = {}
+	if is_battle:
+		result = _flow.combat_result if not _flow.combat_result.is_empty() else _flow.run.get("last_combat_result", {})
 	var won := int(result.get("winner_side", 0)) == 0
+	var selected := _flow.screen_state == "REWARD_SELECT" and bool(_flow.run.get("reward_selected", false))
 	var cards: Array[Dictionary] = []
-	if won:
+	if is_battle and won and not selected:
 		for reward: Dictionary in _flow.loot_choices():
 			var id := str(reward.get("definition_id", ""))
 			var definition: Dictionary = _flow.placement.definition(id)
 			cards.append({
 				"reward": reward,
 				"icon_id": id,
-				"icon_key": "coin" if str(reward.type).contains("gold") else "heart",
+				"cells": [] if definition.is_empty() else _flow.placement.local_cells({"definition_id": id}),
+				"icon_key": REWARD_ICONS.get(str(reward.type), "badge_gold"),
 				"title": _effect_text.call(reward.type, reward.params) if definition.is_empty() else _translate.call(definition.name_key),
 				"rarity": "" if definition.is_empty() else _translate.call("rarity." + str(definition.get("rarity", "common")) + ".name"),
 			})
@@ -37,20 +51,28 @@ func snapshot() -> Dictionary:
 	var footer := {}
 	if not won:
 		footer = {"name": "LootReturnHome", "caption": _words.call("返回主页", "Return home")}
-	elif bool(_flow.run.get("reward_selected", false)):
-		footer = {"name": "LootResume", "caption": _words.call("收好战利品，返回商店", "Return to shop")}
+	elif selected:
+		footer = {"name": "LootResume", "caption": _words.call("返回商店", "Return to shop")}
 	elif bool(table.get("allow_skip", false)):
 		footer = {"name": "LootSkipGold", "caption": _words.call("放弃奖励，领取 %d 金币", "Skip loot, take %d gold") % int(table.get("skip_gold", 0))}
 	return {
 		"won": won,
-		"title": _words.call("战斗胜利", "Victory") if won else _words.call("战斗失利", "Defeat"),
-		"subtitle": "%s  ·  %.1fs" % [_enemy_name.call(_node), float(result.get("elapsed_time", 0))],
+		"is_battle": is_battle,
+		"title": _settlement_title(node_type, is_battle, won),
+		"subtitle": "%s  ·  %.1fs" % [_enemy_name.call(_node), float(result.get("elapsed_time", 0))] if is_battle else "",
 		"cards": cards,
 		"choose": _words.call("选这个", "Choose"),
 		"footer": footer,
 		"ended": _words.call("本次冒险结束", "This expedition has ended"),
-		"carry_hint": _words.call("生命与背包带入下一站 · 选择后直接返回商店", "Health and gear carry forward · Choose to return to the shop"),
+		"carry_hint": _words.call("生命会带入下一节点 · 不会自动回满", "Health and gear carry forward · Choose to return to the shop") if not cards.is_empty() else "",
 	}
+
+func _settlement_title(node_type: String, is_battle: bool, won: bool) -> String:
+	if is_battle:
+		return _words.call("战斗胜利", "Victory") if won else _words.call("战斗失败", "Defeat")
+	if node_type == "rest":
+		return _words.call("休整完成", "Rest complete")
+	return _words.call("事件完成", "Event complete")
 
 func claim(index: int, displayed: Dictionary = {}) -> Dictionary:
 	if not _same_settlement() or _flow.screen_state not in ["COMBAT_RESULT", "REWARD_SELECT"]:

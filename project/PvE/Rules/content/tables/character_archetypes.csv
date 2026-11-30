@@ -7,3 +7,7 @@ burn_rhythm,alchemist,archetype.burn_rhythm.name,archetype.burn_rhythm.desc,burn
 healing_conversion,alchemist,archetype.healing_conversion.name,archetype.healing_conversion.desc,healing|herb|combo,heavy|burst,1
 archer_precision,archer,archetype.archer_precision.name,archetype.archer_precision.desc,ranged|tempo|spatial,armor,1
 archer_embers,archer,archetype.archer_embers.name,archetype.archer_embers.desc,ranged|burn|stamina,armor,1
+gunslinger_starter_archetype,gunslinger,loadout.gunslinger_starter.name,character.gunslinger.desc,weapon|ranged|combo,armor,1
+adventurer_starter_archetype,adventurer,loadout.adventurer_starter.name,character.adventurer.desc,weapon|healing,armor,1
+flame_boxer_starter_archetype,flame_boxer,loadout.flame_boxer_starter.name,character.flame_boxer.desc,weapon|burn|combo,armor,1
+engineer_starter_archetype,engineer,loadout.engineer_starter.name,character.engineer.desc,weapon|tempo|spatial,armor,1

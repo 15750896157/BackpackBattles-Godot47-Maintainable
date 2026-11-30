@@ -9,7 +9,7 @@ var seed_value=0
 var selected_recipe:Dictionary={}
 var selection
 func _init(host,shell): owner=host;ui=shell
-func setup(mode: int = -1):
+func setup(mode: int = -1, on_back: Callable = Callable()):
 	if seed_value==0: seed_value=Time.get_ticks_usec()&0xffffffff
 	if mode>=0:difficulty="tutorial" if mode==Game.Mode.Unranked else "standard"
 	if mode>=0:
@@ -18,7 +18,7 @@ func setup(mode: int = -1):
 		if valid:
 			entry_choice(saved.data)
 			return
-	new_setup()
+	new_setup(on_back)
 func entry_choice(saved:Dictionary):
 	ui.open("SETUP",ui.words("教学战斗","Tutorial") if difficulty=="tutorial" else ui.words("标准战斗","Standard battle"))
 	var heading=ui.row();ui.picture(heading,ui.image("continue"),Vector2(150,150))
@@ -33,9 +33,9 @@ func entry_choice(saved:Dictionary):
 	fresh.name="NewGameChoice";fresh.custom_minimum_size=Vector2(500,280)
 	fresh.get_child(0).get_child(0).custom_minimum_size.y=150
 	owner.label(ui.words("新游戏出发后替换上局进度","Starting a new expedition replaces the previous run."),null,22)
-func new_setup():
+func new_setup(on_back: Callable = Callable()):
 	if selection == null: selection = preload("res://PvE/UI/SelectionLayout.gd").new(self)
-	selection.show_page()
+	selection.show_page(on_back)
 
 func confirm_new(new_role: String,new_loadout: String,new_difficulty: String,new_seed: int):
 	role=new_role;loadout=new_loadout;seed_value=new_seed
@@ -106,7 +106,9 @@ func summary():
 	ui.open(owner.flow.screen_state,owner.t("ui.act_cleared" if act else "ui.run_cleared" if cleared else "ui.run_failed"))
 	owner.label("⚑ "+str(owner.flow.run.completed_nodes.size())+"   ◉ "+str(owner.flow.run.gold),null,34)
 	if act:ui.action(owner.popup_content,owner.t("ui.next_act"),func():owner.perform(owner.flow.next_act()))
-	else:ui.action(owner.popup_content,owner.t("ui.new_run"),func():setup(Game.Mode.Unranked))
+	else:
+		var on_back := Callable(owner, "return_to_title") if cleared else Callable()
+		ui.action(owner.popup_content,owner.t("ui.new_run"),func():setup(Game.Mode.Unranked, on_back))
 func craft(candidate: Dictionary):
 	selected_recipe=candidate
 	owner.menus.library.show_page("recipes")
@@ -116,7 +118,7 @@ func log_page(page: int = 0, full: bool = false):
 		return
 	ui.open("COMBAT_LOG", ui.words("战斗记录", "Battle record"))
 	var tabs = ui.row()
-	ui.action(tabs, ui.words("统计", "Stats"), func(): log_page(0, false), not full)
+	ui.action(tabs, ui.words("统计", "Stats"), func(): log_page(0, false), not full).name = "LogStatsTab"
 	ui.action(tabs, ui.words("事件", "Events"), func(): log_page(0, true), full)
 	var projected: Dictionary = owner.combat_log_vm.events_page(page)
 	var controls = ui.row()

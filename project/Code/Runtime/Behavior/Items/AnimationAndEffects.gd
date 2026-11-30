@@ -411,8 +411,9 @@ static func showCooldownSmooth(subject: Receiver, progress: float, fill: bool):
 	else:
 		subject.shaderTween.tween_method(Callable(subject, "showCooldown"), subject.nonRotatedProgress, progress, 0.2)
 
-static func createAnimation(subject: Receiver):
-	var ani = ObjectPool.instantiate(subject.descriptor.animationScene)
+static func createAnimation(subject: Receiver, animation_scene: PackedScene = null):
+	var scene: PackedScene = animation_scene if animation_scene != null else subject.descriptor.animationScene
+	var ani = ObjectPool.instantiate(scene)
 	Game.combatAnimationsNode.add_child(ani)
 
 	if subject.ownerType != subject.Owner.Opponent:

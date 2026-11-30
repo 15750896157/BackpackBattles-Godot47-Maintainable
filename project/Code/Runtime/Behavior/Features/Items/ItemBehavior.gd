@@ -202,6 +202,9 @@ static func updateShadow(subject: Receiver):
 		shadow.offset = node.offset
 
 static func rotateRight(subject: Receiver):
+	if subject.pve_is_view() and subject.dragged:
+		rotate_held_pve(subject, 1)
+		return
 	subject.faceDirection += 1
 	subject.faceDirection = subject.faceDirection % subject.FaceDirection.size()
 	subject.setFaceDirection(subject.faceDirection)
@@ -210,12 +213,32 @@ static func rotateRight(subject: Receiver):
 	Game.onItemRotated()
 
 static func rotateLeft(subject: Receiver):
+	if subject.pve_is_view() and subject.dragged:
+		rotate_held_pve(subject, -1)
+		return
 	subject.faceDirection -= 1
 	subject.faceDirection += subject.FaceDirection.size()
 	subject.faceDirection = subject.faceDirection % subject.FaceDirection.size()
 	subject.setFaceDirection(subject.faceDirection)
 	Sound.playSound(subject.rotateSound, - 6)
 	subject.spawnRotationSparks(false)
+	Game.onItemRotated()
+
+static func rotate_held_pve(subject: Receiver, step: int) -> void:
+	var allowed: Array = Expedition.flow.placement.rotations(Expedition.bridge.item_entry(subject))
+	var current: int = subject.getFaceDirection()
+	var direction := current
+	for index in 4:
+		direction = posmod(direction + step, 4)
+		if direction * 90 in allowed: break
+	if direction == current: return
+	var interaction = load("res://Code/Runtime/Behavior/Items/Interaction.gd")
+	var center: Vector2 = subject.global_position + interaction.dragCenterOffset(subject)
+	subject.setFaceDirectionInstant(direction)
+	subject.updateInsideRotationNode()
+	subject.global_position = center - interaction.dragCenterOffset(subject)
+	Sound.playSound(subject.rotateSound, -6)
+	subject.spawnRotationSparks(step > 0)
 	Game.onItemRotated()
 
 static func spawnRotationSparks(subject: Receiver, rotateRight):

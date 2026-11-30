@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://chgy68t2uerof"
+path="res://.godot/imported/intel_rules_ink.fnt-92bafdc6288225e8b63f14d627fb5aa7.fontdata"
+
+[deps]
+
+source_file="res://Art/WorkbookPageSlices/intel_rules_ink.fnt"
+dest_files=["res://.godot/imported/intel_rules_ink.fnt-92bafdc6288225e8b63f14d627fb5aa7.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

@@ -111,11 +111,7 @@ static func bind_button(node: TextureButton, rect: Rect2, callback: Callable, ca
 
 static func feedback(node: Control, tint: Color):
 	if not is_instance_valid(node): return
-	var previous = node.get_meta("reference_feedback") if node.has_meta("reference_feedback") else null
-	if previous is Tween and previous.is_valid(): previous.kill()
-	var tween = node.create_tween().set_ignore_time_scale(true)
-	node.set_meta("reference_feedback", tween)
-	tween.tween_property(node, "modulate", tint, 0.1)
+	node.modulate = tint
 
 static func zone(parent: Node, rect: Rect2, callback: Callable, title: String = "") -> Button:
 	var node = Button.new()
@@ -126,7 +122,18 @@ static func zone(parent: Node, rect: Rect2, callback: Callable, title: String = 
 	parent.add_child(node); node.pressed.connect(callback)
 	return node
 
+static func frame(parent: Control, rect: Rect2, color: Color, radius: int, thickness: int) -> void:
+	var layer := Panel.new()
+	layer.position = rect.position
+	layer.size = rect.size
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var border := StyleBoxFlat.new()
+	border.bg_color = Color.TRANSPARENT
+	border.border_color = color
+	border.set_corner_radius_all(radius)
+	border.set_border_width_all(thickness)
+	layer.add_theme_stylebox_override("panel",border)
+	parent.add_child(layer)
+
 static func fade_in(root: Control):
-	root.modulate.a = 0.0
-	var tween = root.create_tween().set_ignore_time_scale(true)
-	tween.tween_property(root, "modulate:a", 1.0, 0.08 if Expedition.preferences.values.reduce_motion else 0.18)
+	root.modulate.a = 1.0

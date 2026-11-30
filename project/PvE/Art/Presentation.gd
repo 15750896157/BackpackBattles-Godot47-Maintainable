@@ -12,7 +12,6 @@ const REFERENCE_STAGES = preload("res://PvE/Art/ReferenceStages.gd")
 const REF = preload("res://PvE/UI/ReferenceCanvas.gd")
 const STATUS_BADGES = preload("res://PvE/Art/StatusBadges.gd")
 var curtain
-var lighting
 var combat_fx
 var ready_kind = ""
 const STORAGE = Rect2(622, 938, 760, 124)
@@ -46,8 +45,7 @@ func _ready():
 	curtain = preload("res://Code/Runtime/Scene/TransitionLayer.tscn").instantiate()
 	curtain.configure(preload("res://PvE/Art/SceneCurtain.gd").new())
 	Game.mainNode.add_child(curtain)
-	lighting = preload("res://PvE/Art/Lighting.gd").new(); add_child(lighting)
-	combat_fx = preload("res://PvE/Art/CombatVFX.gd").new(); combat_fx.attach(self)
+	combat_fx = preload("res://PvE/Art/CombatVFX.gd").new(); add_child(combat_fx)
 
 func _process(delta):
 	if not Expedition.initialized or AssetStream.stopping: return
@@ -329,14 +327,15 @@ func _layout_shop():
 		Game.STORAGEBOX.set_meta("art_slots_reset", true)
 	Game.STORAGEBOX.pve_refresh_slots(Expedition.flow.run.get("build", {"storage_capacity": 4}))
 	if Game.STORAGEBOX.has_meta("art_storage_slots"):
-		for index in Game.STORAGEBOX.items.size():
-			var item=Game.STORAGEBOX.items[index]
+		var positions: Dictionary = Expedition.flow.placement.storage_positions(Expedition.flow.run.get("build", {}))
+		for item in Game.STORAGEBOX.items:
 			if not is_instance_valid(item) or item.dragged:continue
-			var entry_slot:int=int(item.get_meta("pve_entry",{}).get("slot",index))
-			var size=Game.STORAGEBOX.pve_slot_rect(entry_slot).size
+			var index := int(positions.get(str(item.get_meta("pve_uid", "")), -1))
+			if index < 0: continue
+			var size=Game.STORAGEBOX.pve_slot_rect(index).size
 			if item.get_meta("cloth_slot_size",Vector2.ZERO)!=size:
 				Expedition.bridge.fit_native_visual(item,true);item.set_meta("cloth_slot_size",size)
-			Expedition.bridge.place_storage_view(item,entry_slot)
+			Expedition.bridge.place_storage_view(item,index)
 	var sell_center = Vector2(309, 966)
 	var sell_size = Vector2(298, 228)
 	Game.SELLBOX.global_position = sell_center
@@ -382,13 +381,16 @@ func _update_board(inventory, build: Dictionary):
 	var board = inventory.get_node_or_null("SuppliedGrid")
 	if board == null and texture("cell") != null:
 		board = Node2D.new(); board.set_script(board_script); board.name = "SuppliedGrid"; inventory.add_child(board)
+		board.z_index = _board_depth(inventory)
 	if board != null:
 		# 对手背包后面不铺 9x7 网格底图，只保留背包自身的方块。
 		board.slot_texture = null if inventory.character == Game.OPPONENT else texture("cell_slot")
 		board.filled_texture = texture("cell")
 		board.empty_texture = texture("cell_empty")
 		board.configure(build)
-		board.z_index = _board_depth(inventory)
+		# 拿起整包时，原物品会暂时离开列表。底格保持拿起前的绘制层级。
+		var dragging_bag = inventory.character == Game.PLAYER and is_instance_valid(Game.draggedItem) and Game.draggedItem.isBag()
+		if not dragging_bag: board.z_index = _board_depth(inventory)
 	if inventory.character == Game.PLAYER and inventory.get_node_or_null("SuppliedHover") == null:
 		var hover = Node2D.new(); hover.name = "SuppliedHover"; hover.set_script(preload("res://PvE/Art/Hover.gd")); hover.z_index = 100; inventory.add_child(hover)
 
@@ -409,7 +411,7 @@ func _board_depth(inventory) -> int:
 		else:
 			lowest_item = mini(lowest_item, depth) if has_item else depth
 			has_item = true
-	var target := 0
+	var target: int = Util.getGlobalZ(inventory.itemNode)
 	if has_item: target = lowest_item - 1
 	if has_bag: target = maxi(target, highest_bag + 1)
 	return target - Util.getGlobalZ(inventory)
@@ -557,5 +559,4 @@ func reveal_ready(kind: String, ticket: int, epoch_value: int):
 
 func _button_feedback(node: Control, value: Color):
 	if not is_instance_valid(node) or (node is BaseButton and node.disabled): return
-	var tween = node.create_tween().set_ignore_time_scale(true)
-	tween.tween_property(node,"modulate",value,0.10)
+	node.modulate = value

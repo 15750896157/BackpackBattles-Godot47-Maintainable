@@ -2,3 +2,7 @@ id,name_key,description_key,max_health,starting_health,stamina_max,stamina_regen
 armorer,character.armorer.name,character.armorer.desc,105,105,10,1.7,0.05,1.5,armorer_shape_mastery,weapon|armor|tempo
 alchemist,character.alchemist.name,character.alchemist.desc,95,95,10,1.8,0.05,1.5,alchemist_first_reaction,potion|poison|burn|healing
 archer,character.archer.name,character.archer.desc,95,95,10,1.9,0.05,1.5,archer_steady_aim,ranged|tempo|burn
+gunslinger,character.gunslinger.name,character.gunslinger.desc,95,95,10,1.7,0.05,1.5,gunslinger_passive,weapon|ranged|combo
+adventurer,character.adventurer.name,character.adventurer.desc,105,105,10,1.7,0.05,1.5,adventurer_passive,weapon|healing
+flame_boxer,character.flame_boxer.name,character.flame_boxer.desc,95,95,10,1.7,0.05,1.5,flame_boxer_passive,weapon|burn|combo
+engineer,character.engineer.name,character.engineer.desc,100,100,10,1.7,0.05,1.5,engineer_passive,weapon|tempo|spatial

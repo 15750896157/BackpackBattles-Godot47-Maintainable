@@ -65,6 +65,164 @@ func click(control:Control):
 		var event=InputEventMouseButton.new();event.position=point;event.global_position=point;event.button_index=MOUSE_BUTTON_LEFT;event.pressed=down
 		get_viewport().push_input(event,true)
 	await get_tree().process_frame
+func capture_workbook_shop_tooltip() -> void:
+	var bow_id := "supply_blossom_bow"
+	var definition: Dictionary = Expedition.flow.placement.definition(bow_id)
+	var slot: Dictionary = Expedition.flow.run.shop.slots[0]
+	var original := slot.duplicate(true)
+	slot.definition_id = bow_id
+	slot.price = int(definition.base_price)
+	await Expedition.bridge.render_shop()
+	await settle()
+	var offer: Item = Game.shopSceneNode.slots[0].item
+	check(is_instance_valid(offer) and offer.get_meta("pve_definition_id","") == bow_id,"reference tooltip shows the actual Blossom Bow")
+	if is_instance_valid(offer):
+		offer.gainFocus()
+		await settle()
+		check(is_instance_valid(offer.tooltip) and offer.tooltip.properties.size() >= 3,"reference item shows real combat properties")
+		await shot("05c-workbook-blossom-bow")
+		offer.hoverEnd()
+		await settle()
+	if "--hover-boundaries" in OS.get_cmdline_user_args():
+		await check_hover_boundaries(offer)
+	slot.merge(original,true)
+	await Expedition.bridge.render_shop()
+	await settle()
+
+func move_pointer(point:Vector2):
+	get_viewport().warp_mouse(point)
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	get_viewport().push_input(motion,true)
+	for tick in 3:await get_tree().physics_frame
+
+func pointer_enter(item:Item):
+	await move_pointer(Vector2(916,72))
+	var sprite:Sprite2D = item.sprite
+	var point := (sprite.get_global_transform_with_canvas() * sprite.get_rect()).get_center()
+	for shape in item.clickArea.get_children():
+		if shape.has_meta("pve_pick_cell"):
+			point = shape.get_global_transform_with_canvas().origin
+			break
+	await move_pointer(point)
+	await settle()
+	if not is_instance_valid(item.tooltip):
+		print("PICK ",point," actual ",get_viewport().get_mouse_position()," gui ",get_viewport().gui_get_hovered_control()," pick ",item.clickArea.input_pickable," visible ",item.clickArea.is_visible_in_tree()," focused ",item.focus," hovered ",item.hovered_state)
+
+func hover_capture(item:Item, label:String):
+	var sprite:Sprite2D = item.sprite
+	var target := sprite.get_global_transform_with_canvas() * sprite.get_rect()
+	if is_instance_valid(item.inventory):
+		var board:Node2D = item.inventory.tilemap
+		for cell in item.occupiedCells:
+			target = target.merge(board.get_global_transform_with_canvas() * Rect2(Vector2(cell)*item.inventory.cellSize,item.inventory.cellSize))
+	var tip:Control = item.tooltip
+	check(is_instance_valid(tip),label+": native detail opens")
+	if not is_instance_valid(tip):return
+	var bounds := tip.get_global_transform_with_canvas() * Rect2(Vector2.ZERO,tip.size)
+	check(tip.is_visible_in_tree() and tip.modulate.a > 0.9,label+": detail actually visible")
+	check(not bounds.intersects(target),label+": no overlap with rotated artwork")
+	check(get_viewport().get_visible_rect().encloses(bounds),label+": entire parchment inside viewport")
+	geometry[label]={"target":str(target),"tooltip":str(bounds),"viewport":str(get_viewport().get_visible_rect())}
+	await shot(label)
+
+func check_hover_boundaries(offer:Item):
+	var original_pointer := get_viewport().get_mouse_position()
+	# Place a real shop offer at the screen edge over the authored tooltip location.
+	await pointer_enter(offer)
+	await hover_capture(offer,"hover-default")
+	check(is_instance_valid(offer.tooltip) and offer.tooltip.global_position.is_equal_approx(Vector2(1173,213)),"shop reference position retained when clear")
+	offer.mouseExited()
+	await settle()
+	var original_pos := offer.global_position
+	offer.global_position = Vector2(1870,185)
+	await pointer_enter(offer)
+	await hover_capture(offer,"hover-screen-edge")
+	offer.mouseExited()
+	await settle()
+	offer.global_position = Vector2(1660,430)
+	await pointer_enter(offer)
+	await hover_capture(offer,"hover-edge")
+	offer.mouseExited()
+	offer.global_position = original_pos
+	await settle()
+	var original_build:Dictionary = Expedition.flow.run.build.duplicate(true)
+	var build := original_build.duplicate(true)
+	build.bags = [{"uid":"test_frame","definition_id":"bag_canvas_frame","x":2,"y":2,"rotation":0}]
+	build.items = [{"uid":"test_bow","definition_id":"supply_blossom_bow","x":2,"y":2,"rotation":90}]
+	Expedition.flow.run.build = build
+	await Expedition.bridge.render_build(Game.PLAYER,build,Item.Owner.PlayerInventory)
+	await settle()
+	for item in Game.PLAYER.INVENTORY.getItems():
+		if item.get_meta("pve_uid","") != "test_bow":continue
+		await pointer_enter(item)
+		check(item.occupiedCells.size()==3,"rotated native bow occupies three cells")
+		check(item.occupiedCells[0].y == item.occupiedCells[2].y,"bow footprint runs horizontally after 90-degree rotation")
+		await hover_capture(item,"hover-rotated")
+		check(is_instance_valid(item.tooltip) and item.tooltip.global_position.is_equal_approx(Vector2(42,215)),"backpack reference position retained when clear")
+		item.mouseExited()
+		await settle()
+		var inventory = item.inventory
+		var board:Node2D = inventory.tilemap
+		var board_origin := board.global_position
+		var views := {}
+		for view in inventory.getItems():views[view] = view.global_position
+		board.global_position.x -= 830
+		for view in views:view.global_position = views[view] - Vector2(830,0)
+		await settle()
+		await pointer_enter(item)
+		await hover_capture(item,"hover-backpack-flip")
+		item.mouseExited()
+		board.global_position = board_origin
+		for view in views:view.global_position = views[view]
+		await settle()
+	Expedition.flow.run.build = original_build
+	await Expedition.bridge.render_build(Game.PLAYER,original_build,Item.Owner.PlayerInventory)
+	var rules = preload("res://PvE/Rules/content/RuleText.gd").new(Expedition.db)
+	var longest := ""
+	var length := 0
+	for row in Expedition.db.rows("items"):
+		var description:String = rules.item(row.id,TranslationServer.get_locale())
+		if description.length()>length:
+			longest = row.id
+			length = description.length()
+	Expedition.flow.run.shop.slots[0].definition_id = longest
+	await Expedition.bridge.render_shop()
+	await settle()
+	offer = Game.shopSceneNode.slots[0].item
+	await pointer_enter(offer)
+	if is_instance_valid(offer.tooltip):
+		await hover_capture(offer,"hover-long-natural")
+		var desc:RichTextLabel = offer.tooltip.descrLabel
+		var prior := desc.get_theme_font_size("normal_font_size")
+		desc.add_theme_font_size_override("normal_font_size",64)
+		await settle()
+		check(offer.tooltip.vboxcontainer.size.y > get_viewport().get_visible_rect().size.y,"large text fixture spans multiple screen heights")
+		await hover_capture(offer,"hover-long")
+		var tip = offer.tooltip
+		var wheel := InputEventMouseButton.new()
+		wheel.position = (offer.sprite.get_global_transform_with_canvas() * offer.sprite.get_rect()).get_center()
+		wheel.global_position = wheel.position
+		wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		for i in 40:
+			for down in [true,false]:
+				wheel.pressed = down
+				get_viewport().push_input(wheel,true)
+		await settle()
+		check(tip.scroll_offset > 0 and is_equal_approx(tip.scroll_offset,tip.scroll_limit),"wheel reaches last line while target stays hovered")
+		await hover_capture(offer,"hover-long-end")
+		desc.add_theme_font_size_override("normal_font_size",prior)
+	get_viewport().warp_mouse(Vector2(916,72))
+	var leave := InputEventMouseMotion.new()
+	leave.position = Vector2(916,72)
+	leave.global_position = leave.position
+	get_viewport().push_input(leave,true)
+	await get_tree().physics_frame
+	await settle()
+	check(not is_instance_valid(offer.tooltip) or not offer.tooltip.is_visible_in_tree(),"boundary tooltip hides on exit")
+	get_viewport().warp_mouse(original_pointer)
+
 func run_tests():
 	DirAccess.make_dir_recursive_absolute(output)
 	while not Expedition.initialized:await get_tree().process_frame
@@ -84,6 +242,12 @@ func run_tests():
 	await click(Expedition.art.ui.get_node("TitleSettings"));await settle();await shot("02-settings")
 	capture_geometry("settings",Expedition.panel)
 	check(Expedition.current_page=="SETTINGS","title settings receives a viewport click")
+	var more := Expedition.panel.find_child("SettingsNextSheet",true,false) as TextureButton
+	check(more != null and is_zero_approx(more.modulate.a),"title settings helper buttons do not cover the reference state")
+	if more != null:
+		more.grab_focus()
+		await settle()
+		check(is_equal_approx(more.modulate.a,1.0),"advanced settings remains available on keyboard focus")
 	check(Expedition.modal_shield.is_visible_in_tree() and InputBlocker.isActive(), "settings owns modal shield and input lock")
 	await click(Expedition.panel.find_child("CloseMenu",true,false));await settle()
 	check(not Expedition.panel.visible and not Expedition.modal_shield.visible and not InputBlocker.isActive(), "closing settings releases shield and input lock")
@@ -99,7 +263,21 @@ func run_tests():
 	await click(Expedition.panel.find_child("ChooseLoadout",true,false));await settle()
 	await click(Expedition.panel.find_child("ChooseDifficulty",true,false));await settle()
 	check(Expedition.popup_epoch==selection_epoch,"loadout and difficulty cycles keep the same page")
-	await click(Expedition.panel.find_child("RolePrevious",true,false));await settle()
+	await click(Expedition.panel.find_child("RoleNext",true,false));await settle()
+	check(Expedition.menus.runs.role=="alchemist","carousel reaches alchemist through input")
+	var role_label: Label = Expedition.panel.find_child("SelectionRoleName",true,false)
+	check(role_label != null and role_label.text == Expedition.t(Expedition.db.get_row("characters", "alchemist").name_key)
+		and Expedition.panel.find_child("Ref_select_alchemist",true,false) != null, "selection label and portrait describe the same configured hero")
+	await shot("04b-selection-alchemist")
+	for role in ["gunslinger", "adventurer", "flame_boxer", "engineer", "armorer"]:
+		await click(Expedition.panel.find_child("RoleNext",true,false))
+		await settle()
+		var selected: TextureRect = Expedition.panel.find_child("Ref_select_" + role,true,false)
+		check(Expedition.menus.runs.role == role, "selection arrow reaches " + role)
+		check(selected != null and selected.texture != null and selected.is_visible_in_tree(), "selection shows the matching portrait for " + role)
+		check(role_label.text == Expedition.t(Expedition.db.get_row("characters",role).name_key), "selection shows the matching name for " + role)
+		if role != "armorer":
+			await shot("04-new-selection-" + role)
 	await click(Expedition.panel.find_child("BeginExpedition",true,false));await settle()
 	Expedition.flow.skip_tutorial()
 	if Expedition.flow.screen_state=="ROUTE_SELECT":Expedition.flow.choose_route(0)
@@ -120,7 +298,11 @@ func run_tests():
 		await settle()
 		check(is_instance_valid(offer.tooltip) and offer.tooltip.texture.resource_path.ends_with("/tooltip_paper.png"),"actual shop tooltip uses the supplied parchment")
 		await shot("05b-shop-tooltip")
-		offer.loseFocus()
+		offer.hoverEnd()
+		await settle()
+		check(not is_instance_valid(offer.tooltip) or not offer.tooltip.is_visible_in_tree(), "item detail disappears on hover exit")
+	if "--workbook-ui-state" in OS.get_cmdline_user_args():
+		await capture_workbook_shop_tooltip()
 	var original=Expedition.flow.run.build.duplicate(true)
 	var generation=int(Expedition.flow.run.shop.get("refresh_count",0))
 	await click(Expedition.art.ui.get_node("Action_refresh"));await settle();await shot("06-refresh")
@@ -129,28 +311,52 @@ func run_tests():
 		var data=Expedition.bridge.slot_data(index)
 		check(str(Game.shopSceneNode.slots[index].item.get_meta("pve_definition_id",""))==str(data.definition_id),"refresh synchronizes actual offer "+str(index))
 	Expedition.show_codex();await settle();await shot("07-book-items")
-	check(Expedition.menus.library.matches.size()==Expedition.db.rows("items").size(),"catalogue uses actual item definitions")
+	var catalogue = Expedition.menus.library
+	var current_items: Array = catalogue.matches
+	var current_bags: Array = catalogue.model.catalogue("bags", catalogue.catalogue_filters(""), 0, "", "").matches
+	var current_entries: Array = current_items + current_bags
+	var approved: Dictionary = preload("res://Code/Runtime/ViewModel/CodexContent.gd").VERIFIED_CURRENT_ART
+	var checked_paths := {}
+	for row in current_entries:
+		checked_paths[row.id] = Expedition.bindings.texture_path(row.id)
+	check(not current_items.is_empty() and not current_bags.is_empty() and current_entries.all(func(row):
+		var path: String = checked_paths[row.id]
+		return ResourceLoader.exists(path, "Texture2D") and (
+			path == Expedition.bindings.replacement_path(row.id) or path == approved.get(row.id, ""))),
+		"catalogue only shows replacement and explicitly verified current art")
+	check(approved.keys().all(func(id): return checked_paths.get(id) == approved[id]),
+		"catalogue includes all independently verified item and bag art")
 	await click(Expedition.panel.find_child("ListNext",true,false));await settle()
 	check(Expedition.menus.library.page==1,"book next button changes entries")
+	var previous_selection: String = Expedition.menus.library.selection
+	await click(Expedition.panel.find_child("DetailNext",true,false));await settle()
+	check(Expedition.menus.library.selection != previous_selection, "right folio changes the selected live entry")
 	var book = Expedition.menus.library
 	book.query = "no_such_codex_entry_20261106"
 	book.populate()
 	check(book.matches.is_empty() and book.page == 0, "unmatched query clears results and clamps the old page")
 	book.query = ""
 	book.populate()
+	await click(Expedition.panel.find_child("BookSeenFilter", true, false));await settle()
 	await click(Expedition.panel.find_child("BookPoolFilter", true, false));await settle()
 	check(book.owner_filter == "public" and not book.matches.is_empty() and book.matches.all(
 		func(row): return str(row.definition.get("owner_pool", "public")) == "public"), "pool filter exposes only public catalogue entries")
 	await click(Expedition.panel.find_child("BookTab_bags",true,false));await settle();await shot("08-book-bags")
+	var unfiltered_bag_ids: Array = book.matches.map(func(row): return row.id)
 	var wheel=InputEventMouseButton.new();wheel.button_index=MOUSE_BUTTON_WHEEL_UP;wheel.pressed=true;wheel.position=Vector2(1180,420)
 	get_viewport().push_input(wheel,true);await settle()
 	check(Expedition.menus.library.rotation==90,"blueprint rotates read-only geometry with the shop wheel control")
 	await click(Expedition.panel.find_child("BookTab_recipes",true,false));await settle();await shot("09-book-recipes")
-	await click(Expedition.panel.find_child("BookCraftableFilter",true,false));await settle()
+	var craft_toggle := Expedition.panel.find_child("BookCraftableFilter",true,false) as BaseButton
+	check(craft_toggle != null and not craft_toggle.is_visible_in_tree(),"recipe filter belongs inside the filter menu")
+	if craft_toggle != null and not craft_toggle.is_visible_in_tree():
+		await click(Expedition.panel.find_child("BookSeenFilter",true,false));await settle()
+	await click(craft_toggle);await settle()
 	check(book.matches.all(func(row): return not row.candidate.is_empty()),
 		"craftable chapter exposes only candidates returned by the original service")
 	await click(Expedition.panel.find_child("BookTab_bags",true,false));await settle()
-	check(Expedition.menus.library.matches.size()==Expedition.db.release_catalog.bags.size(),"recipe-only craftable filter never hides another chapter")
+	check(not unfiltered_bag_ids.is_empty() and book.matches.map(func(row): return row.id) == unfiltered_bag_ids,
+		"recipe-only craftable filter never hides another chapter")
 	await click(Expedition.panel.find_child("BookTab_enemies",true,false));await settle();await shot("10-book-enemies")
 	await click(Expedition.panel.find_child("BookTab_characters",true,false));await settle();await shot("10b-book-heroes")
 	check(book.matches.size()==Expedition.db.rows("characters").size(),"hero catalogue uses actual role definitions")
@@ -166,6 +372,7 @@ func run_tests():
 		await click(Expedition.art.ui.get_node("CombatPauseTarget"));await settle()
 		check(Expedition.flow.combat_paused,"new pause target pauses playback")
 		await click(Expedition.art.ui.get_node("CombatSpeed"));await settle()
+		await shot("11b-combat-paused")
 		await click(Expedition.art.ui.get_node("Action_combat_settings"));await settle();await shot("12-combat-settings")
 		await click(Expedition.panel.find_child("SaveAndExit",true,false));await settle();await shot("13-saved-title")
 		var run_id=Expedition.flow.saves.load_save("run").data.run_id
