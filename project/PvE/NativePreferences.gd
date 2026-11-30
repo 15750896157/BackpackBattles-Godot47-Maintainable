@@ -64,6 +64,8 @@ func apply_window():
 			var desired = Vector2i(int(dimensions[0]), int(dimensions[1]))
 			DisplayServer.window_set_size(desired)
 			DisplayServer.window_set_position(DisplayServer.screen_get_position() + (DisplayServer.screen_get_size() - desired) / 2)
+	# Settings resize the window directly, independent of the pointer's screen position.
+	owner.get_tree().create_timer(0.12).timeout.connect(Game.refreshHandCursor)
 
 func save():
 	if not owner.flow.saves.save("settings", values): owner.notice("save_write_failed")

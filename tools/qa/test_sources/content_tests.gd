@@ -61,7 +61,8 @@ func execute():
 	var validator = load("res://PvE/Rules/content/ContentValidator.gd").new(db)
 	var valid = validator.validate()
 	check(valid.ok, "原生内容校验零错误：" + str(valid.errors))
-	check(valid.counts.native_layouts == 44, "全部44起始/敌人/Boss两阶段布局复验（含四套新版开局）")
+	var expected_layouts = db.rows("character_loadouts").size() + db.rows("enemy_builds").size() + db.rows("bosses").size() * 2
+	check(valid.counts.native_layouts == expected_layouts, "复验全部起始、敌人和 Boss 两阶段布局")
 	check(valid.counts.content_pool_checks >= 80, "奖励事件每角色每章节池验证")
 	for definition in db.rows("items") + db.rows("bags"):
 		var image = ResourceLoader.load(str(definition.icon_ref))

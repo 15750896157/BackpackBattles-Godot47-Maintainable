@@ -29,10 +29,10 @@ horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="TutorialHint" type="Label" parent="."]
-offset_left = 430.0
-offset_top = 962.0
-offset_right = 1680.0
-offset_bottom = 1006.0
+offset_left = 955.0
+offset_top = 102.0
+offset_right = 1660.0
+offset_bottom = 172.0
 mouse_filter = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 1, 1, 1)
@@ -40,5 +40,8 @@ theme_override_colors/font_shadow_color = Color(0.15686275, 0.08627451, 0.035294
 theme_override_constants/line_spacing = -5
 theme_override_constants/shadow_offset_x = 2
 theme_override_constants/shadow_offset_y = 2
+theme_override_colors/font_outline_color = Color(0.15, 0.08, 0.035, 1)
+theme_override_constants/outline_size = 5
+horizontal_alignment = 1
 autowrap_mode = 3
 max_lines_visible = 2

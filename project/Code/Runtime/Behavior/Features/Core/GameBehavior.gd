@@ -168,7 +168,8 @@ static func getPlayerName(subject: Receiver) -> String:
 	return subject.limitName(subject.persistent["name"])
 
 static func getClassName(subject: Receiver, charClass) -> String:
-	var role = "alchemist" if charClass == subject.Classes_Full.Reaper else "armorer"
+	var role = preload("res://PvE/ClassRegistry.gd").art_key_for_index(charClass)
+	if role.is_empty(): role = "armorer"
 	if Expedition.db != null:
 		return Expedition.t(str(Expedition.db.get_row("characters", role).name_key))
 	return "Alchemist" if role == "alchemist" else "Armorer"
@@ -176,7 +177,8 @@ static func getClassName(subject: Receiver, charClass) -> String:
 static func getPveClassDescription(subject: Receiver, charClass) -> String:
 	if Expedition.db == null:
 		return ""
-	var role = "alchemist" if charClass == subject.Classes_Full.Reaper else "armorer"
+	var role = preload("res://PvE/ClassRegistry.gd").art_key_for_index(charClass)
+	if role.is_empty(): role = "armorer"
 	return Expedition.t(str(Expedition.db.get_row("characters", role).description_key))
 
 static func getNativeClassColor(subject: Receiver, charClass) -> Color:

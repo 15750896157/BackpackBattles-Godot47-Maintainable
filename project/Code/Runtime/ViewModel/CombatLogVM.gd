@@ -44,16 +44,22 @@ func statistics() -> Array[Dictionary]:
 	for side in 2:
 		var entries: Array = result.get("item_stats_by_instance_id", {}).values().filter(func(data): return int(data.get("side", -1)) == side)
 		entries.sort_custom(func(a, b): return _contribution(a) > _contribution(b))
-		var items: Array[String] = []
+		var items: Array[Dictionary] = []
 		var sums := Vector3.ZERO
 		for data in entries:
 			var name := _combat_source_label({"source": data.get("instance_id", ""), "source_side": side}, result)
 			sums += Vector3(float(data.get("damage", 0)),float(data.get("healing", 0)),float(data.get("armor", 0)))
-			items.append("%s · %s %.1f · %s %.1f · %s %.1f · %s %d" % [
-				name, _translate.call("native.damage"), float(data.get("damage", 0)),
-				_translate.call("native.healing"), float(data.get("healing", 0)),
-				_translate.call("native.armor"), float(data.get("armor", 0)),
-				_translate.call("native.triggers"), int(data.get("triggers", 0))])
+			var damage := float(data.get("damage", 0))
+			var healing := float(data.get("healing", 0))
+			var armor := float(data.get("armor", 0))
+			var details := "%s · %s %.1f · %s %.1f · %s %.1f · %s %d" % [
+				name, _translate.call("native.damage"), damage,
+				_translate.call("native.healing"), healing,
+				_translate.call("native.armor"), armor,
+				_translate.call("native.triggers"), int(data.get("triggers", 0))]
+			var def_id := str(data.get("def_id", ""))
+			var gear: bool = not _flow.db.get_row("items",def_id).is_empty() or not _flow.db.get_row("bags",def_id).is_empty() or str(data.get("instance_id","")).begins_with("__bag__:")
+			items.append({"equipment":gear, "name": name, "amount": maxf(damage, maxf(healing, armor)), "details": details})
 		var totals: Dictionary = result.get("status_totals", {}).get(str(side), result.get("status_totals", {}).get(side, {}))
 		var statuses: Array[Dictionary] = []
 		for status in _flow.db.rows("statuses"):

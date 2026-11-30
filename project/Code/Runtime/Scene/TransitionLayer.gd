@@ -50,13 +50,15 @@ func cover(reason: String = "scene") -> int:
 	var ticket = generation
 	busy = true
 	covered = false
+	var options = _context.appearance()
+	var decorated = bool(options.get("decorative_effects", true))
 	_context.before_cover()
 	_input_held = true
 	_context.acquire_input()
 	overlay.material.set_shader_parameter("uncover", false)
 	overlay.material.set_shader_parameter("coverage", 0.0)
-	overlay.show()
-	veil.show()
+	overlay.visible = decorated
+	veil.color.a = 0.0 if decorated else 1.0
 	var started_loading = await _context.begin_loading(reason, _running.bind(ticket))
 	if not _running(ticket):
 		_context.cancel_loading(started_loading)
@@ -65,13 +67,15 @@ func cover(reason: String = "scene") -> int:
 	if loading_ticket < 0:
 		cancel(ticket)
 		return -1
-	var options = _context.appearance()
-	var reduced = bool(options.get("reduce_motion", false))
-	overlay.material.set_shader_parameter("reduced_motion", reduced)
-	overlay.material.set_shader_parameter("reduced_flash", bool(options.get("reduce_flash", false)))
-	_remember_targets(false)
-	var duration = 0.13 if reduced else 0.40
-	if not await _advance(duration, false, ticket): return -1
+	veil.show()
+	var duration = 0.0
+	if decorated:
+		var reduced = bool(options.get("reduce_motion", false))
+		overlay.material.set_shader_parameter("reduced_motion", reduced)
+		overlay.material.set_shader_parameter("reduced_flash", bool(options.get("reduce_flash", false)))
+		_remember_targets(false)
+		duration = 0.13 if reduced else 0.40
+		if not await _advance(duration, false, ticket): return -1
 	covered = true
 	history.append({"phase": "covered", "reason": reason, "ticket": ticket, "duration": duration, "time_ms": Time.get_ticks_msec()})
 	return ticket
@@ -81,15 +85,18 @@ func reveal(ticket: int):
 	revealing = true
 	covered = false
 	_restore_targets()
-	_remember_targets(true)
-	var reduced = bool(_context.appearance().get("reduce_motion", false))
-	var duration = 0.16 if reduced else 0.52
-	overlay.material.set_shader_parameter("uncover", true)
-	overlay.material.set_shader_parameter("coverage", 0.0)
-	if not await _advance(duration, true, ticket): return
-	overlay.hide()
-	veil.hide()
+	var duration = 0.0
+	if overlay.visible:
+		_remember_targets(true)
+		var reduced = bool(_context.appearance().get("reduce_motion", false))
+		duration = 0.16 if reduced else 0.52
+		overlay.material.set_shader_parameter("uncover", true)
+		overlay.material.set_shader_parameter("coverage", 0.0)
+		if not await _advance(duration, true, ticket): return
+		overlay.hide()
+		veil.hide()
 	await _context.finish_loading(loading_ticket)
+	veil.hide()
 	if not _running(ticket): return
 	busy = false
 	covered = false

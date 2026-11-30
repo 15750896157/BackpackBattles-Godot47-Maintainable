@@ -121,7 +121,7 @@ item.stamina_flask.name,耐力壶
 item.stamina_flask.desc,每 5.0 秒：获得 3 点耐力。
 item.travel_ration.name,行军口粮
 item.travel_ration.desc,每 7.0 秒：恢复 4 点生命。
-item.bandage_roll.name,绷带卷
+item.bandage_roll.name,止血草
 item.bandage_roll.desc,每 6.0 秒：恢复 3 点生命。
 item.cleansing_salt.name,澄净盐
 item.cleansing_salt.desc,每 8.0 秒：移除 3 层负面状态。
@@ -459,9 +459,9 @@ challenge.challenge_rule_4.desc,第二章起精英战额外获得一个不同词
 challenge.challenge_rule_5.name,终局压迫
 challenge.challenge_rule_5.desc,利息上限减少 1，Boss 第二阶段提前 5% 生命触发。
 tutorial.tutorial_01_pickup.title,拿起物品
-tutorial.tutorial_01_pickup.body,从商店或背包中拿起一个物品。
+tutorial.tutorial_01_pickup.body,从商店或背包拿起一件道具。亮格可放物品，暗格要先铺背包。
 tutorial.tutorial_02_rotate.title,旋转物品
-tutorial.tutorial_02_rotate.body,旋转物品以适应背包形状。
+tutorial.tutorial_02_rotate.body,拿起道具后，点下方左右箭头旋转。
 tutorial.tutorial_03_place.title,完成放置
 tutorial.tutorial_03_place.body,把物品放入全部有效的格子中。
 tutorial.tutorial_04_invalid.title,查看非法原因
@@ -469,9 +469,9 @@ tutorial.tutorial_04_invalid.body,查看越界或重叠提示。
 tutorial.tutorial_05_buy.title,确认购买
 tutorial.tutorial_05_buy.body,确认购买并观察金币变化。
 tutorial.tutorial_06_info.title,查看详情
-tutorial.tutorial_06_info.body,打开物品详情查看触发、范围和标签。
+tutorial.tutorial_06_info.body,鼠标停在道具上，等说明出现。
 tutorial.tutorial_07_enemy.title,查看敌人
-tutorial.tutorial_07_enemy.body,查看敌人构筑、威胁标签和弱点。
+tutorial.tutorial_07_enemy.body,按 Tab 查看敌情，再关闭面板回到商店。
 tutorial.tutorial_08_combat.title,观察激活
 tutorial.tutorial_08_combat.body,观察冷却、耐力和一次完整结算。
 tutorial.tutorial_09_result.title,查看统计
@@ -1124,3 +1124,527 @@ bag.bag_scholar_bag.desc,提供 6 个有效格；战斗开始时恢复 5 点耐�
 bag.bag_of_giving.desc,提供 6 个有效格；商店会提供所有职业的物品。
 tag.hold.name,暂不上线
 tag.hold.desc,所属角色尚未上线，暂不进入商店与奖励池。
+character.gunslinger.name,枪手&刺客
+character.gunslinger.desc,"远程命中后接短刃
+每场首次连携追加伤害"
+character.adventurer.name,冒险家
+character.adventurer.desc,"基础剑术与恢复
+每场首次使用恢复道具额外回复"
+character.flame_boxer.name,火焰拳击手
+character.flame_boxer.desc,"拳套和灼烧
+每场前三次拳套命中附加灼烧"
+character.engineer.name,工程师
+character.engineer.desc,"工具与装置
+装备纯铜怀表时开战获得护甲"
+loadout.gunslinger_starter.name,连携突袭
+loadout.adventurer_starter.name,旅途补给
+loadout.flame_boxer_starter.name,炽焰连拳
+loadout.engineer_starter.name,机械启动
+item.expedition_snow_sentinel.name,雪岗哨
+item.expedition_snow_sentinel.desc,开战时获得 7 点护甲。
+item.expedition_snow_trail_marker.name,雪径信标
+item.expedition_snow_trail_marker.desc,开战时若生命低于 75%，恢复 3 点生命。
+item.expedition_supply_ledger.name,远征补给簿
+item.expedition_supply_ledger.desc,开战时获得 1 金币，结算后入账。
+item.expedition_ember_sign.name,余火信号旗
+item.expedition_ember_sign.desc,开战时为自己施加 2 层热量。
+item.expedition_pinecliff_scout.name,松崖巡翼
+item.expedition_pinecliff_scout.desc,开战时获得 2 层闪避。
+item.expedition_trail_kitchen.name,暖炊炉
+item.expedition_trail_kitchen.desc,开战时若生命低于 75%，恢复 6 点生命。
+item.expedition_redseal_tonic.name,红封护剂
+item.expedition_redseal_tonic.desc,开战时获得 2 层坚固。
+item.expedition_banked_fire.name,守夜火盆
+item.expedition_banked_fire.desc,开战时获得 4 层热量。
+item.expedition_wayfarer_cup.name,旅酿杯
+item.expedition_wayfarer_cup.desc,开战时获得 2 层再生。
+item.expedition_hand_crank.name,手摇发电匣
+item.expedition_hand_crank.desc,开战时获得 2 层加速。
+item.expedition_bramble_snare.name,棘绳圈
+item.expedition_bramble_snare.desc,开战时获得 3 层反伤。
+item.expedition_trail_lookout.name,巡路犬
+item.expedition_trail_lookout.desc,开战时获得 2 层抵抗。
+item.expedition_camp_spade.name,探路铲
+item.expedition_camp_spade.desc,每 4.4 秒对敌方造成 8 点物理伤害，消耗 1 点耐力。
+item.expedition_trail_torch.name,引径火炬
+item.expedition_trail_torch.desc,每 2.6 秒对敌方造成 4 点物理伤害，消耗 1 点耐力。
+item.expedition_orangeglass_knife.name,橙晶短刃
+item.expedition_orangeglass_knife.desc,每 2.5 秒对敌方造成 5 点物理伤害，消耗 1 点耐力。
+item.expedition_outpost_lance.name,岗站矛
+item.expedition_outpost_lance.desc,每 4.2 秒对敌方造成 10 点物理伤害，消耗 1 点耐力。
+item.expedition_pinepoint_javelin.name,松锋标枪
+item.expedition_pinepoint_javelin.desc,每 3.8 秒对敌方造成 8 点物理伤害，消耗 1 点耐力。
+item.expedition_sawback_blade.name,刻齿长刀
+item.expedition_sawback_blade.desc,每 4.4 秒对敌方造成 12 点物理伤害，消耗 1 点耐力。
+item.expedition_nightquartz_edge.name,夜晶刃
+item.expedition_nightquartz_edge.desc,每 4.8 秒对敌方造成 11 点物理伤害，消耗 1 点耐力。
+item.expedition_crescent_reaper.name,弦月钩
+item.expedition_crescent_reaper.desc,每 5.1 秒对敌方造成 14 点物理伤害，消耗 1 点耐力。
+item.expedition_kilnblade.name,窑火直刃
+item.expedition_kilnblade.desc,每 4.3 秒对敌方造成 12 点物理伤害，消耗 1 点耐力。
+item.expedition_iceglass_saber.name,冰璃剑
+item.expedition_iceglass_saber.desc,每 3.7 秒对敌方造成 9 点物理伤害，消耗 1 点耐力。
+item.expedition_beacon_staff.name,引路灯杖
+item.expedition_beacon_staff.desc,每 5.1 秒对敌方造成 15 点物理伤害，消耗 1 点耐力。
+item.expedition_greenstone_lance.name,青石探枪
+item.expedition_greenstone_lance.desc,每 4.1 秒对敌方造成 13 点物理伤害，消耗 1 点耐力。
+item.expedition_signal_pike.name,烽标长枪
+item.expedition_signal_pike.desc,每 5 秒对敌方造成 18 点物理伤害，消耗 2 点耐力。
+item.expedition_ridge_shield.name,山口盾
+item.expedition_ridge_shield.desc,开战时获得 8 点护甲。
+item.expedition_frostglass_guard.name,霜纹盾
+item.expedition_frostglass_guard.desc,开战时获得 4 层坚固。
+item.expedition_keel_guard.name,尖脊护盾
+item.expedition_keel_guard.desc,开战时获得 4 层抵抗。
+item.expedition_grove_badge.name,林门护盾
+item.expedition_grove_badge.desc,开战时获得 4 层反伤。
+item.expedition_river_plate.name,澄川胸铠
+item.expedition_river_plate.desc,开战时获得 13 点护甲。
+item.expedition_field_coat.name,行伍短袄
+item.expedition_field_coat.desc,开战时获得 3 层抵抗。
+item.expedition_dawnsteel_vest.name,曙钢甲
+item.expedition_dawnsteel_vest.desc,开战时获得 5 层热量。
+item.expedition_moonlace_mail.name,月纹链甲
+item.expedition_moonlace_mail.desc,开战时获得 5 层坚固。
+item.expedition_evening_mantle.name,暮影披肩
+item.expedition_evening_mantle.desc,开战时获得 4 层闪避。
+item.expedition_fogward_plate.name,雾防甲
+item.expedition_fogward_plate.desc,开战时获得 18 点护甲。
+item.expedition_sunforge_mail.name,赤金胸甲
+item.expedition_sunforge_mail.desc,开战时获得 4 层再生。
+item.expedition_lightstep_cloak.name,轻步长披
+item.expedition_lightstep_cloak.desc,开战时获得 3 层闪避。
+item.expedition_wayfinder_hat.name,解路尖帽
+item.expedition_wayfinder_hat.desc,开战时获得 3 层加速。
+item.expedition_thornweave_hood.name,缠藤兜帽
+item.expedition_thornweave_hood.desc,开战时获得 2 层反伤。
+item.expedition_frontier_helm.name,前哨铁盔
+item.expedition_frontier_helm.desc,开战时获得 6 点护甲。
+item.expedition_bluestone_helm.name,蓝钉护盔
+item.expedition_bluestone_helm.desc,开战时获得 3 层坚固。
+item.expedition_drifter_hat.name,踏尘帽
+item.expedition_drifter_hat.desc,开战时获得 2 层幸运。
+item.expedition_ropework_gloves.name,攀绳手套
+item.expedition_ropework_gloves.desc,开战时获得 2 层抵抗。
+item.expedition_fitters_gloves.name,钳工护手
+item.expedition_fitters_gloves.desc,开战时获得 3 层加速。
+item.expedition_reedcut_blade.name,芦锋刃
+item.expedition_reedcut_blade.desc,每 3.2 秒对敌方造成 6 点物理伤害，消耗 1 点耐力。
+item.expedition_sentrys_sword.name,巡关剑
+item.expedition_sentrys_sword.desc,每 4.1 秒对敌方造成 11 点物理伤害，消耗 1 点耐力。
+item.expedition_twilight_shard.name,暮紫棱剑
+item.expedition_twilight_shard.desc,每 4.7 秒对敌方造成 13 点物理伤害，消耗 2 点耐力。
+item.expedition_silverpoint.name,银签刺矛
+item.expedition_silverpoint.desc,每 3.9 秒对敌方造成 11 点物理伤害，消耗 1 点耐力。
+item.expedition_prismblade.name,棱镜剑
+item.expedition_prismblade.desc,每 4.8 秒对敌方造成 16 点物理伤害，消耗 2 点耐力。
+item.expedition_blackstone_fang.name,黑曜尖牙
+item.expedition_blackstone_fang.desc,每 3.3 秒对敌方造成 10 点物理伤害，消耗 1 点耐力。
+item.expedition_supply_sabre.name,补给队短剑
+item.expedition_supply_sabre.desc,每 3.4 秒对敌方造成 7 点物理伤害，消耗 1 点耐力。
+item.expedition_meltglass_knife.name,熔纹猎刀
+item.expedition_meltglass_knife.desc,每 2.9 秒对敌方造成 9 点物理伤害，消耗 1 点耐力。
+item.expedition_overhang_scythe.name,崖缘长镰
+item.expedition_overhang_scythe.desc,每 4.9 秒对敌方造成 15 点物理伤害，消耗 2 点耐力。
+item.expedition_evening_guard.name,暮关长剑
+item.expedition_evening_guard.desc,每 4.6 秒对敌方造成 14 点物理伤害，消耗 2 点耐力。
+item.expedition_birchbow.name,白桦练弓
+item.expedition_birchbow.desc,每 3.1 秒对敌方造成 6 点物理伤害，消耗 1 点耐力。
+item.expedition_stormwood_bow.name,风折木弓
+item.expedition_stormwood_bow.desc,每 3.6 秒对敌方造成 10 点物理伤害，消耗 1 点耐力。
+item.expedition_riverlight_wand.name,川灯短杖
+item.expedition_riverlight_wand.desc,每 3.8 秒对敌方造成 8 点物理伤害，消耗 1 点耐力。
+item.expedition_west_gate_bow.name,西哨长弓
+item.expedition_west_gate_bow.desc,每 4 秒对敌方造成 12 点物理伤害，消耗 1 点耐力。
+item.expedition_harvest_hook.name,收枝钩镰
+item.expedition_harvest_hook.desc,每 4 秒对敌方造成 9 点物理伤害，消耗 1 点耐力。
+item.expedition_hedge_bow.name,篱枝弓
+item.expedition_hedge_bow.desc,每 4.3 秒对敌方造成 13 点物理伤害，消耗 2 点耐力。
+item.expedition_fairwind_bow.name,顺风掠弓
+item.expedition_fairwind_bow.desc,每 4.6 秒对敌方造成 14 点物理伤害，消耗 2 点耐力。
+item.expedition_pinewarden_bow.name,松卫穿林弓
+item.expedition_pinewarden_bow.desc,每 5.3 秒对敌方造成 17 点物理伤害，消耗 2 点耐力。
+item.expedition_pinkstone_rod.name,霞石引杖
+item.expedition_pinkstone_rod.desc,每 3.5 秒对敌方造成 7 点物理伤害，消耗 1 点耐力。
+item.expedition_night_glass_rod.name,夜璃引杖
+item.expedition_night_glass_rod.desc,每 4.4 秒对敌方造成 10 点物理伤害，消耗 1 点耐力。
+item.expedition_turning_wind_staff.name,回风长杖
+item.expedition_turning_wind_staff.desc,每 4.1 秒对敌方造成 11 点物理伤害，消耗 1 点耐力。
+item.expedition_winch_launcher.name,卷索投架
+item.expedition_winch_launcher.desc,每 5.2 秒对敌方造成 18 点物理伤害，消耗 2 点耐力。
+item.expedition_towpath_boot.name,牵道皮靴
+item.expedition_towpath_boot.desc,开战时获得 2 层抵抗。
+item.expedition_scaled_tread.name,覆鳞行靴
+item.expedition_scaled_tread.desc,开战时获得 4 层坚固。
+item.expedition_spark_pocket.name,暖行火种
+item.expedition_spark_pocket.desc,开战时获得 2 层热量。
+item.expedition_shell_talisman.name,螺纹护坠
+item.expedition_shell_talisman.desc,开战时获得 3 点护甲。
+item.expedition_jade_leaf_charm.name,玉叶坠
+item.expedition_jade_leaf_charm.desc,开战时获得 1 层再生。
+item.expedition_dock_anchor.name,泊锚印
+item.expedition_dock_anchor.desc,开战时获得 3 层抵抗。
+item.expedition_grove_seal.name,绿径印
+item.expedition_grove_seal.desc,开战时获得 3 层再生。
+item.expedition_waymark_medal.name,行标勋章
+item.expedition_waymark_medal.desc,开战时获得 1 层幸运。
+item.expedition_insulator.name,节流芯
+item.expedition_insulator.desc,开战时获得 3 层加速。
+item.expedition_stone_bead_cord.name,行石珠环
+item.expedition_stone_bead_cord.desc,开战时获得 2 层坚固。
+item.expedition_whirlpool_orb.name,回涡晶球
+item.expedition_whirlpool_orb.desc,开战时获得 4 层闪避。
+item.expedition_reinforced_panel.name,铆钉踏板
+item.expedition_reinforced_panel.desc,开战时获得 10 点护甲。
+item.expedition_twin_socket_device.name,双核检修器
+item.expedition_twin_socket_device.desc,开战时获得 4 层加速。
+item.expedition_sealed_toolchest.name,蓝封工具箱
+item.expedition_sealed_toolchest.desc,开战时获得 16 点护甲。
+item.expedition_camp_spinner.name,工地转轮
+item.expedition_camp_spinner.desc,开战时获得 2 层加速。
+item.expedition_blueglint_shard.name,蓝棱碎片
+item.expedition_blueglint_shard.desc,开战时获得 3 层坚固。
+item.expedition_braided_spike.name,盘刺环
+item.expedition_braided_spike.desc,开战时获得 3 层反伤。
+item.expedition_evening_wreath.name,暮花冠
+item.expedition_evening_wreath.desc,开战时获得 2 层再生。
+item.expedition_orchid_setting.name,兰晶指环
+item.expedition_orchid_setting.desc,开战时获得 3 层幸运。
+item.expedition_watch_horn.name,巡岗喇叭
+item.expedition_watch_horn.desc,开战时获得 5 层加速。
+item.expedition_covered_lamp.name,弯嘴油壶
+item.expedition_covered_lamp.desc,开战时获得 4 层热量。
+item.expedition_track_clamp.name,山径夹钳
+item.expedition_track_clamp.desc,开战时获得 5 层反伤。
+item.expedition_blue_measuring_ring.name,蓝珠测环
+item.expedition_blue_measuring_ring.desc,开战时获得 2 层闪避。
+item.expedition_nightway_lantern.name,夜行提灯
+item.expedition_nightway_lantern.desc,开战时获得 4 层抵抗。
+item.expedition_saltroot_bundle.name,辛根小束
+item.expedition_saltroot_bundle.desc,开战时获得 1 层抵抗。
+item.expedition_dusklake_berry.name,夜湖果
+item.expedition_dusklake_berry.desc,开战时获得 1 层闪避。
+item.expedition_coalskin_pepper.name,炭衣椒
+item.expedition_coalskin_pepper.desc,开战时获得 4 层热量。
+item.expedition_caravan_root.name,驿路橙根
+item.expedition_caravan_root.desc,开战时若生命低于 75%，恢复 5 点生命。
+item.expedition_green_crumb.name,翠粒菜
+item.expedition_green_crumb.desc,开战时获得 4 层再生。
+item.expedition_frostslice.name,霜弯果
+item.expedition_frostslice.desc,开战时获得 3 层坚固。
+item.expedition_trail_toast.name,行途烤饼
+item.expedition_trail_toast.desc,开战时若生命低于 75%，恢复 4 点生命。
+item.expedition_crownfruit.name,冠叶果
+item.expedition_crownfruit.desc,开战时获得 5 层再生。
+item.expedition_yellowcurd.name,黄岩奶酪
+item.expedition_yellowcurd.desc,开战时获得 3 层抵抗。
+item.expedition_dawn_sweet.name,晨霜甜点
+item.expedition_dawn_sweet.desc,开战时若生命低于 75%，恢复 9 点生命。
+item.expedition_lamplight_cap.name,幽灯菇
+item.expedition_lamplight_cap.desc,开战时获得 4 层幸运。
+item.expedition_quarry_sprout.name,石园菜苗
+item.expedition_quarry_sprout.desc,开战时获得 12 点护甲。
+item.expedition_bluestone_elixir.name,蓝石浸剂
+item.expedition_bluestone_elixir.desc,开战时获得 3 层坚固。
+item.expedition_clearstream_mix.name,清流剂
+item.expedition_clearstream_mix.desc,开战时若生命低于 75%，恢复 3 点生命。
+item.expedition_stillwater_draft.name,静泉液
+item.expedition_stillwater_draft.desc,开战时获得 2 层抵抗。
+item.expedition_red_sun_extract.name,红日浓缩剂
+item.expedition_red_sun_extract.desc,开战时获得 5 层热量。
+item.expedition_violet_drops.name,紫辉滴剂
+item.expedition_violet_drops.desc,开战时获得 4 层幸运。
+item.expedition_honey_reserve.name,藏蜜液
+item.expedition_honey_reserve.desc,开战时若生命低于 75%，恢复 8 点生命。
+item.expedition_prism_tea.name,折光露
+item.expedition_prism_tea.desc,开战时获得 4 层闪避。
+item.expedition_flashwater.name,电辉液
+item.expedition_flashwater.desc,开战时获得 5 层加速。
+item.expedition_red_vein.name,赤脉原晶
+item.expedition_red_vein.desc,开战时获得 3 层坚固。
+item.expedition_scree_sapphire.name,碎坡蓝晶
+item.expedition_scree_sapphire.desc,开战时获得 1 层抵抗。
+item.expedition_sunfleck_group.name,日斑碎金
+item.expedition_sunfleck_group.desc,开战时获得 3 层热量。
+item.expedition_greenfront.name,苔岭石
+item.expedition_greenfront.desc,开战时获得 2 层再生。
+item.expedition_storm_amethyst.name,云电紫晶
+item.expedition_storm_amethyst.desc,开战时获得 4 层加速。
+item.expedition_quiet_coal.name,眠炭石
+item.expedition_quiet_coal.desc,开战时获得 2 层热量。
+item.expedition_redpoint_pin.name,红点嵌石
+item.expedition_redpoint_pin.desc,开战时获得 1 层坚固。
+item.expedition_blue_slab.name,蓝冰厚片
+item.expedition_blue_slab.desc,开战时获得 8 点护甲。
+item.expedition_amber_nodule.name,暖砂结晶
+item.expedition_amber_nodule.desc,开战时获得 2 层热量。
+item.expedition_moss_cluster.name,深苔晶
+item.expedition_moss_cluster.desc,开战时获得 3 层抵抗。
+item.expedition_violet_grit.name,紫砾
+item.expedition_violet_grit.desc,开战时获得 1 层幸运。
+item.expedition_sunset_ruby.name,霞光刻石
+item.expedition_sunset_ruby.desc,开战时获得 4 层坚固。
+item.expedition_saffron_cut.name,藏黄金粒
+item.expedition_saffron_cut.desc,开战时获得 2 层加速。
+item.expedition_green_crown_cut.name,方冠绿晶
+item.expedition_green_crown_cut.desc,开战时获得 5 层再生。
+item.expedition_violet_spire.name,紫针晶
+item.expedition_violet_spire.desc,开战时获得 3 层幸运。
+item.expedition_twilight_cluster.name,暮晶簇
+item.expedition_twilight_cluster.desc,开战时获得 5 层闪避。
+item.expedition_cherry_bead.name,朱丸石
+item.expedition_cherry_bead.desc,开战时获得 1 层反伤。
+item.expedition_ocean_lens.name,海幕圆晶
+item.expedition_ocean_lens.desc,开战时获得 14 点护甲。
+item.expedition_sunwheel_lens.name,日轮晶盘
+item.expedition_sunwheel_lens.desc,开战时获得 6 层热量。
+item.expedition_pine_lens.name,松心晶镜
+item.expedition_pine_lens.desc,开战时获得 6 层抵抗。
+item.expedition_violet_eye.name,紫睛石
+item.expedition_violet_eye.desc,开战时获得 3 层闪避。
+item.expedition_poppy_bead.name,朱砂晶珠
+item.expedition_poppy_bead.desc,开战时获得 2 层坚固。
+item.expedition_pool_disc.name,蓝池水镜
+item.expedition_pool_disc.desc,开战时获得 6 层坚固。
+item.expedition_aurora_cut.name,晨金圆晶
+item.expedition_aurora_cut.desc,开战时获得 5 层幸运。
+item.expedition_deepgrove_plate.name,深林晶板
+item.expedition_deepgrove_plate.desc,开战时获得 4 层再生。
+bag.expedition_station_case.name,驿站方匣
+bag.expedition_station_case.desc,提供 4 个基础收纳格。
+bag.expedition_belt_purse.name,轻腰收纳
+bag.expedition_belt_purse.desc,提供 2 个基础收纳格。
+bag.expedition_canvas_tube.name,长条帆布袋
+bag.expedition_canvas_tube.desc,提供 2 个基础收纳格。
+bag.expedition_frame_pack.name,远行架包
+bag.expedition_frame_pack.desc,提供 6 个基础收纳格。
+bag.expedition_drawcord_pouch.name,束口补给袋
+bag.expedition_drawcord_pouch.desc,提供 4 个基础收纳格。
+bag.expedition_beam_roll.name,横梁工具囊
+bag.expedition_beam_roll.desc,提供 6 个基础收纳格。
+item.expedition_blue_stove_flame.name,蓝灶火
+item.expedition_blue_stove_flame.desc,开战时获得 3 层热量。
+item.expedition_nest_plait.name,鸟窝草编
+item.expedition_nest_plait.desc,开战时获得 2 层再生。
+item.expedition_leafward_badge.name,叶盾别针
+item.expedition_leafward_badge.desc,开战时获得 5 点护甲。
+item.expedition_bone_checkpoint.name,石刻路徽
+item.expedition_bone_checkpoint.desc,开战时获得 2 层坚固。
+item.expedition_kiln_coin.name,炉印铜牌
+item.expedition_kiln_coin.desc,开战时获得 4 层热量。
+item.expedition_little_sundial.name,小日晷章
+item.expedition_little_sundial.desc,开战时获得 2 层加速。
+item.expedition_violet_escapement.name,紫芯摆轮
+item.expedition_violet_escapement.desc,开战时获得 4 层加速。
+item.expedition_northstar_coin.name,北辰圆章
+item.expedition_northstar_coin.desc,开战时获得 3 层幸运。
+item.expedition_wind_scales.name,风向双盘
+item.expedition_wind_scales.desc,开战时获得 3 层闪避。
+item.expedition_trail_lute.name,行歌琴
+item.expedition_trail_lute.desc,开战时获得 3 层再生。
+item.expedition_traveler_mosaic.name,行路拼纹
+item.expedition_traveler_mosaic.desc,开战时获得 4 层坚固。
+item.expedition_braided_placard.name,编芒佩结
+item.expedition_braided_placard.desc,开战时获得 3 层抵抗。
+item.expedition_iron_plunger.name,铁簧顶杆
+item.expedition_iron_plunger.desc,开战时获得 11 点护甲。
+item.expedition_ice_measure.name,冰台测晶
+item.expedition_ice_measure.desc,开战时获得 5 层坚固。
+item.expedition_stacked_ingots.name,叠层铁锭
+item.expedition_stacked_ingots.desc,开战时获得 15 点护甲。
+item.expedition_sun_cube.name,薄金方粒
+item.expedition_sun_cube.desc,开战时获得 2 层热量。
+item.expedition_caravan_fox_badge.name,商路狐章
+item.expedition_caravan_fox_badge.desc,开战时获得 1 层闪避。
+item.expedition_feather_ice.name,裂冰羽
+item.expedition_feather_ice.desc,开战时获得 3 层闪避。
+item.expedition_forge_wheel.name,炉房齿轮
+item.expedition_forge_wheel.desc,开战时获得 5 层加速。
+item.expedition_trail_paving.name,驿道印砖
+item.expedition_trail_paving.desc,开战时获得 9 点护甲。
+item.expedition_storm_tile.name,雷脉刻石
+item.expedition_storm_tile.desc,开战时获得 3 层加速。
+item.expedition_bone_stone.name,白骨护石
+item.expedition_bone_stone.desc,开战时获得 3 层抵抗。
+item.expedition_sunstamp_scroll.name,日印路笺
+item.expedition_sunstamp_scroll.desc,开战时获得 3 层热量。
+item.expedition_dried_berry_loop.name,串干果环
+item.expedition_dried_berry_loop.desc,开战时获得 3 层再生。
+item.expedition_bluepetal_bloom.name,蓝瓣药花
+item.expedition_bluepetal_bloom.desc,开战时若生命低于 75%，恢复 6 点生命。
+item.expedition_nightgarden_flower.name,夜园花托
+item.expedition_nightgarden_flower.desc,开战时获得 5 层抵抗。
+item.expedition_violet_whorl.name,深紫涡轮
+item.expedition_violet_whorl.desc,开战时获得 5 层闪避。
+item.expedition_redcap_garden.name,红伞药圃
+item.expedition_redcap_garden.desc,开战时若生命低于 75%，恢复 7 点生命。
+item.expedition_wayfarer_marks.name,驿路券袋
+item.expedition_wayfarer_marks.desc,开战时获得 2 层幸运。
+item.expedition_wildfire_badge.name,野焰章
+item.expedition_wildfire_badge.desc,开战时获得 5 层热量。
+item.expedition_pit_ember.name,炭坑火星
+item.expedition_pit_ember.desc,开战时获得 2 层热量。
+item.expedition_watch_cross_shield.name,巡关十字盾
+item.expedition_watch_cross_shield.desc,开战时获得 16 点护甲。
+item.expedition_ironwing_crest.name,铁翼戍章
+item.expedition_ironwing_crest.desc,开战时获得 6 层坚固。
+item.expedition_night_forge.name,夜炉砂台
+item.expedition_night_forge.desc,开战时获得 6 层热量。
+item.expedition_wayfinding_lens.name,方位观测镜
+item.expedition_wayfinding_lens.desc,开战时获得 5 层闪避。
+item.expedition_amaranth_setting.name,红紫晶座
+item.expedition_amaranth_setting.desc,开战时获得 5 层幸运。
+item.expedition_sand_casing.name,行时砂漏
+item.expedition_sand_casing.desc,开战时获得 3 层加速。
+item.expedition_spark_meter.name,鸣电测台
+item.expedition_spark_meter.desc,开战时获得 4 层加速。
+bag.expedition_folding_pack.name,折臂工具包
+bag.expedition_folding_pack.desc,提供 6 个基础收纳格。
+bag.expedition_sealed_case.name,六角封匣
+bag.expedition_sealed_case.desc,提供 6 个基础收纳格。
+bag.expedition_narrow_cover.name,窄木行匣
+bag.expedition_narrow_cover.desc,提供 2 个基础收纳格。
+bag.expedition_survey_frame.name,勘路硬包
+bag.expedition_survey_frame.desc,提供 6 个基础收纳格。
+bag.expedition_rear_march_pack.name,后卫行囊
+bag.expedition_rear_march_pack.desc,提供 6 个基础收纳格。
+item.expedition_ember_lariat.name,火痕缠索
+item.expedition_ember_lariat.desc,每 3.9 秒对敌方造成 11 点物理伤害，消耗 1 点耐力。
+item.expedition_foundry_splitter.name,浇锻裂锋
+item.expedition_foundry_splitter.desc,每 5.2 秒对敌方造成 15 点物理伤害，消耗 2 点耐力。
+item.expedition_ferry_rod.name,摆渡长棍
+item.expedition_ferry_rod.desc,每 4.1 秒对敌方造成 8 点物理伤害，消耗 1 点耐力。
+item.expedition_lever_launch.name,横杆弹机
+item.expedition_lever_launch.desc,每 5.2 秒对敌方造成 17 点物理伤害，消耗 2 点耐力。
+item.expedition_quickspan_bow.name,快张弓
+item.expedition_quickspan_bow.desc,每 3.8 秒对敌方造成 12 点物理伤害，消耗 1 点耐力。
+item.expedition_ditch_spade.name,掘沟短铲
+item.expedition_ditch_spade.desc,每 4.6 秒对敌方造成 10 点物理伤害，消耗 1 点耐力。
+item.expedition_signal_needle.name,标讯短针
+item.expedition_signal_needle.desc,每 3.1 秒对敌方造成 7 点物理伤害，消耗 1 点耐力。
+item.expedition_rimeglass_blade.name,霜辉刃
+item.expedition_rimeglass_blade.desc,每 5.2 秒对敌方造成 18 点物理伤害，消耗 2 点耐力。
+item.expedition_ridge_hound.name,巡脊小犬
+item.expedition_ridge_hound.desc,开战时获得 3 层坚固。
+item.expedition_panel_guard.name,纹板侍卫
+item.expedition_panel_guard.desc,开战时获得 16 点护甲。
+item.expedition_hazel_ranger.name,榛枝小猎手
+item.expedition_hazel_ranger.desc,开战时获得 3 层闪避。
+item.expedition_cinder_nestling.name,炉砂雏翼
+item.expedition_cinder_nestling.desc,开战时获得 4 层热量。
+item.expedition_coppercliff_flyer.name,铜崖巡翼
+item.expedition_coppercliff_flyer.desc,开战时获得 5 层抵抗。
+item.expedition_nightbridge_wyvern.name,夜桥翼兽
+item.expedition_nightbridge_wyvern.desc,开战时获得 5 层闪避。
+item.expedition_fernling.name,蕨园幼兽
+item.expedition_fernling.desc,开战时获得 3 层再生。
+item.expedition_crystal_hatchling.name,晶窝幼兽
+item.expedition_crystal_hatchling.desc,开战时获得 4 层幸运。
+item.expedition_blueglacier_glider.name,冰川巡翔兽
+item.expedition_blueglacier_glider.desc,开战时获得 6 层坚固。
+item.expedition_quarry_helper.name,采石傀工
+item.expedition_quarry_helper.desc,开战时获得 13 点护甲。
+item.expedition_redwind_bird.name,丹风鸟
+item.expedition_redwind_bird.desc,开战时获得 5 层加速。
+item.expedition_forgebeast.name,重甲翼兽
+item.expedition_forgebeast.desc,开战时获得 21 点护甲。
+item.expedition_kitewing.name,风筝翼兽
+item.expedition_kitewing.desc,开战时获得 5 层加速。
+item.expedition_icefield_chock.name,冰原垫石
+item.expedition_icefield_chock.desc,开战时获得 4 层坚固。
+item.expedition_molten_core.name,熔炉残核
+item.expedition_molten_core.desc,开战时获得 5 层热量。
+item.expedition_rivercoil.name,河湾长鳞
+item.expedition_rivercoil.desc,开战时获得 4 层抵抗。
+item.expedition_spring_wisp.name,清泉小灵
+item.expedition_spring_wisp.desc,开战时若生命低于 75%，恢复 7 点生命。
+item.expedition_thread_hare.name,线缝野兔
+item.expedition_thread_hare.desc,开战时获得 2 层闪避。
+item.expedition_plush_keeper.name,绒衣守卫
+item.expedition_plush_keeper.desc,开战时获得 3 层抵抗。
+item.expedition_wooden_marshal.name,木偶领队
+item.expedition_wooden_marshal.desc,开战时获得 7 点护甲。
+item.expedition_carved_elkhorn.name,刻角鹿摆件
+item.expedition_carved_elkhorn.desc,开战时获得 3 层再生。
+item.expedition_festoon_beast.name,彩纸庆兽
+item.expedition_festoon_beast.desc,开战时获得 5 层幸运。
+item.expedition_time_snail.name,钟背蜗牛
+item.expedition_time_snail.desc,开战时获得 4 层坚固。
+item.expedition_violet_coal_wisp.name,紫焰微灵
+item.expedition_violet_coal_wisp.desc,开战时获得 4 层热量。
+item.expedition_brightkindle.name,暖灯火灵
+item.expedition_brightkindle.desc,开战时获得 3 层再生。
+item.expedition_skillet_breakfast.name,铲锅晨餐
+item.expedition_skillet_breakfast.desc,开战时若生命低于 75%，恢复 7 点生命。
+item.expedition_brass_circlet.name,黄铜领队冠
+item.expedition_brass_circlet.desc,开战时获得 4 层幸运。
+item.expedition_bright_circlet.name,亮金路标冠
+item.expedition_bright_circlet.desc,开战时获得 5 层坚固。
+item.expedition_rediron_gauntlet.name,赤鳞长护手
+item.expedition_rediron_gauntlet.desc,开战时获得 5 层热量。
+item.expedition_spined_grips.name,棘抓护手
+item.expedition_spined_grips.desc,开战时获得 3 层反伤。
+item.expedition_trail_tokens.name,行路筹码
+item.expedition_trail_tokens.desc,开战时获得 3 层幸运。
+item.expedition_cinder_medallion.name,炉心小章
+item.expedition_cinder_medallion.desc,开战时获得 2 层热量。
+item.expedition_route_checkerboard.name,棋格勘路盘
+item.expedition_route_checkerboard.desc,开战时获得 5 层坚固。
+item.expedition_caravan_bank.name,驿路存钱匣
+item.expedition_caravan_bank.desc,开战时获得 4 层幸运。
+item.expedition_oldroad_penny.name,旧径铜圆
+item.expedition_oldroad_penny.desc,开战时获得 1 层抵抗。
+item.expedition_tide_map.name,潮汐巡路图
+item.expedition_tide_map.desc,开战时获得 4 层闪避。
+item.expedition_violet_fob.name,紫晕佩饰
+item.expedition_violet_fob.desc,开战时获得 5 层再生。
+item.expedition_eventide_marble.name,虹纹珠
+item.expedition_eventide_marble.desc,开战时获得 2 层加速。
+item.expedition_greenpath_leaf.name,青径草标
+item.expedition_greenpath_leaf.desc,开战时获得 2 层再生。
+item.expedition_horned_mask.name,角纹礼面
+item.expedition_horned_mask.desc,开战时获得 4 层抵抗。
+item.expedition_route_treasury.name,行路集资袋
+item.expedition_route_treasury.desc,开战时获得 5 层幸运。
+item.expedition_brook_song_sprite.name,溪歌水灵
+item.expedition_brook_song_sprite.desc,开战时获得 4 层加速。
+item.expedition_bright_countermark.name,金铺凭印
+item.expedition_bright_countermark.desc,开战时获得 3 层坚固。
+item.expedition_redwax_pass.name,赤蜡路引
+item.expedition_redwax_pass.desc,开战时若生命低于 75%，恢复 6 点生命。
+item.expedition_youthful_effigy.name,跃步小偶
+item.expedition_youthful_effigy.desc,开战时获得 2 层闪避。
+item.expedition_redheart_ember.name,赤心炉晶
+item.expedition_redheart_ember.desc,开战时获得 4 层热量。
+item.expedition_ascent_diagram.name,阶梯推演图
+item.expedition_ascent_diagram.desc,开战时获得 5 层加速。
+item.expedition_sealed_note.name,折角路录
+item.expedition_sealed_note.desc,开战时获得 1 层幸运。
+item.expedition_copperblue_knot.name,蓝焰盘结
+item.expedition_copperblue_knot.desc,开战时获得 5 层反伤。
+item.expedition_windstep_stamp.name,旋风脚印
+item.expedition_windstep_stamp.desc,开战时获得 2 层闪避。
+item.expedition_prism_token.name,分光小章
+item.expedition_prism_token.desc,开战时获得 3 层抵抗。
+item.expedition_walker_emblem.name,行者浮标
+item.expedition_walker_emblem.desc,开战时获得 8 点护甲。
+item.expedition_violet_keeper.name,紫壁护环
+item.expedition_violet_keeper.desc,开战时获得 5 层坚固。
+item.expedition_drill_insignia.name,进阶演练章
+item.expedition_drill_insignia.desc,开战时获得 14 点护甲。
+item.expedition_crossed_edges_pin.name,双刃纪念章
+item.expedition_crossed_edges_pin.desc,开战时获得 2 层加速。
+item.expedition_orbit_lens.name,巡星镜
+item.expedition_orbit_lens.desc,开战时获得 5 层闪避。
+item.expedition_fog_lens.name,岚心盘
+item.expedition_fog_lens.desc,开战时获得 3 层坚固。
+item.expedition_goodroad_token.name,顺遂心徽
+item.expedition_goodroad_token.desc,开战时若生命低于 75%，恢复 5 点生命。
+item.expedition_pale_pledge.name,浅墨誓笺
+item.expedition_pale_pledge.desc,开战时获得 2 层抵抗。
+item.expedition_twin_current.name,对流圆坠
+item.expedition_twin_current.desc,开战时获得 3 层加速。
+item.expedition_trail_jewel_crown.name,藏晶冠
+item.expedition_trail_jewel_crown.desc,开战时获得 5 层再生。
+item.expedition_wind_survey_case.name,巡风匣
+item.expedition_wind_survey_case.desc,开战时获得 3 层闪避。

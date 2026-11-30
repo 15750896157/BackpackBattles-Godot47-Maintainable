@@ -13,7 +13,7 @@ func bind(model: ViewModel, hud_theme: Theme, font: Font, font_scale: float, toa
 	_toast = toast
 	toolbar.theme = hud_theme
 	status.theme = hud_theme
-	var labels := {status: 22, tutorial_hint: 18, toast: 18}
+	var labels := {status: 22, tutorial_hint: 26, toast: 18}
 	for label: Label in labels:
 		label.add_theme_font_override("font", font)
 		label.add_theme_font_size_override("font_size", roundi(labels[label] * font_scale))

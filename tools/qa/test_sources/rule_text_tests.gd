@@ -31,8 +31,12 @@ func run():
 		for row in db.rows("condition_templates"):
 			check(readable(formatter.condition(row.id, examples[row.id], language)), "all condition templates " + str(row.id) + " " + language)
 		var effect_values = {"physical_damage": "amount:4", "true_damage": "amount:4", "gain_armor": "amount:3", "heal": "amount:5", "gain_stamina": "amount:2", "apply_status": "status_id:poison|stacks:2", "remove_status": "status_id:negative|stacks:3", "convert_status": "from:poison|to:regeneration|ratio:0.5", "modify_cooldown_pct": "value:-0.1|duration:8", "modify_damage_flat": "value:2", "modify_crit_chance": "value:0.1", "modify_status_power": "value:0.2", "advance_cooldown": "seconds:0.5", "gain_gold": "amount:2", "free_refresh": "count:1", "max_health": "amount:3"}
+		effect_values.merge({"destroy_armor": "amount:4", "random_status": "polarity:negative|stacks:2"})
 		for row in db.rows("effect_templates"):
-			check(readable(formatter.effect({"effect_type": row.id, "effect_params": effect_values[row.id], "trigger_id": "combat_start"}, language)), "all16 effect formats " + str(row.id) + " " + language)
+			if not effect_values.has(row.id):
+				check(false, "missing effect example " + str(row.id))
+				continue
+			check(readable(formatter.effect({"effect_type": row.id, "effect_params": effect_values[row.id], "trigger_id": "combat_start"}, language)), "effect format " + str(row.id) + " " + language)
 		var dictionary = formatter.dictionary(language)
 		check(dictionary.size() >= 35, "full gameplay dictionary beyond status list " + language)
 		for term in dictionary: check(readable(str(term.term)) and readable(str(term.definition)), "readable dictionary entry " + str(term.id) + " " + language)

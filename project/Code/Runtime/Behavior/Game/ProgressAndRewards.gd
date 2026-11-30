@@ -95,10 +95,34 @@ static func getNextTutorialText(subject: Receiver):
 				return [position, stepI]
 	return null
 
+static func refreshHandCursor(subject: Receiver, force: bool):
+	if subject.isWeb or subject.scaledCursors.is_empty(): return
+
+	var original: Image = subject.cursors[subject.CursorTypes.DEFAULT]
+	var original_size := original.get_size()
+	var canvas_scale := subject.get_viewport().get_final_transform().get_scale()
+	var ratio := minf(canvas_scale.x, canvas_scale.y)
+	var pixel_size := Vector2i((Vector2(original_size) * ratio).round()).max(Vector2i.ONE)
+	# Larger cursors use the existing canvas cursor so they can exceed the hardware limit.
+	var needs_software := maxi(pixel_size.x, pixel_size.y) > 256
+	var renderer_changed := subject.handCursorUsesSoftware != needs_software
+	subject.handCursorUsesSoftware = needs_software
+	var texture_size := original_size if subject.getSoftwareCursor() else pixel_size
+	if Vector2i(subject.scaledCursors[subject.CursorTypes.DEFAULT].get_size()) != texture_size:
+		var image := original.duplicate() as Image
+		image.resize(texture_size.x, texture_size.y, Image.INTERPOLATE_LANCZOS)
+		var texture := ImageTexture.create_from_image(image)
+		for index in range(subject.CursorTypes.VSIZE):
+			subject.scaledCursors[index] = texture
+	elif not force and not renderer_changed:
+		return
+	subject.lastCursorType = -1
+	subject.recalculateCursor()
+
 static func changeCursorSize(subject: Receiver, newSize: float):
 
-	for i in subject.cursors.size():
-
+	# Hand states are sized by the viewport. This setting applies to resize arrows.
+	for i in range(subject.CursorTypes.VSIZE, subject.cursors.size()):
 		var source = subject.cursors[i]
 		var unscaledImg: Image = source.get_image() if source is Texture2D else source
 		var scaledImgTex: ImageTexture = subject.scaledCursors[i]

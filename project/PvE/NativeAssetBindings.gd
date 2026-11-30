@@ -61,7 +61,8 @@ func scene_paths(ids: Array) -> Array:
 			var binding: Dictionary = bindings.get(str(id), {})
 			var path = str(binding.get("scene", ""))
 			if not path.is_empty() and path not in paths: paths.append(path)
-		var bag_path = replacement_path(str(id))
+		var display := _silhouette_path(str(id))
+		var bag_path = replacement_path(str(id)) if display.is_empty() else display
 		if not bag_path.is_empty() and bag_path not in paths: paths.append(bag_path)
 	return paths
 
@@ -91,8 +92,7 @@ func texture_for(definition_id: String) -> Texture2D:
 	if texture_cache.has(definition_id): return texture_cache[definition_id]
 	var binding: Dictionary = bindings.get(definition_id, {})
 	if binding.is_empty(): return null
-	var texture_path = replacement_path(definition_id)
-	if texture_path.is_empty(): texture_path = str(binding.get("png", ""))
+	var texture_path = _display_texture_path(definition_id)
 	if not texture_path.is_empty() and ResourceLoader.exists(texture_path):
 		var image = ResourceLoader.load(texture_path)
 		if image is Texture2D:
@@ -129,8 +129,16 @@ func replacement_path(definition_id: String) -> String:
 	if not supplied_bag.is_empty():return supplied_bag
 	return "res://Art/Polish20261022/"+key+".png" if not key.is_empty() else ""
 
+# These textures change rendering without changing catalogue eligibility.
+func _silhouette_path(definition_id: String) -> String:
+	return preload("res://PvE/Art/FootprintPresentation.gd").silhouette_path(definition_id)
+
+func _display_texture_path(definition_id: String) -> String:
+	var display := _silhouette_path(definition_id)
+	return texture_path(definition_id) if display.is_empty() else display
+
 func texture_async(definition_id: String) -> Texture2D:
-	var resource = await AssetStream.request_resource(texture_path(definition_id), "popup")
+	var resource = await AssetStream.request_resource(_display_texture_path(definition_id), "popup")
 	if resource is Texture2D: return resource
 	if resource is PackedScene: return _scene_texture(resource.get_state())
 	return null

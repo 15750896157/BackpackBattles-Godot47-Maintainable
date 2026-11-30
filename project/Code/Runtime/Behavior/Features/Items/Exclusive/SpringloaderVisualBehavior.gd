@@ -3,14 +3,9 @@ extends RefCounted
 const Receiver = preload("res://Art/Items/Exclusive/SpringloaderVisual.gd")
 
 static func init(subject: Receiver):
-
-	if subject.item.pooled and subject.item.ownerType != Item.Owner.Title:
-		subject.reset()
-		subject.set_physics_process(false)
-	else:
-		subject.call_deferred("ready_deferred")
-		Util.callDelayed(subject, "ready_deferred", 0.05)
-		subject.set_physics_process(true)
+	# Keep the rendered offset owned by the item layout.
+	subject.reset()
+	subject.set_physics_process(false)
 
 static func _physics_process(subject: Receiver, delta):
 

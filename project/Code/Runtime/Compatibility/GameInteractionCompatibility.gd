@@ -217,6 +217,8 @@ func onItemSold(item):
 func onItemRotated():
 	persistent["rotations"] += 1
 	setTutorialDone(TutorialSteps.Rotate)
+	if Expedition.enabled and Expedition.flow != null and Expedition.flow.screen_state == "SHOP_PREPARE":
+		Expedition.flow.mark_tutorial("rotate_item")
 
 func getTotalRotations():
 	return persistent["rotations"]
@@ -290,8 +292,12 @@ func changeHSizeCursor(cursorTypeHSize):
 	Input.CURSOR_HSIZE, getCursorOffset(cursorTypeHSize))
 
 func getCursorOffset(cursorType) -> Vector2:
-	var offset=Vector2(5,2) if cursorType<6 else cursorOffsets[cursorType]
-	return offset * (float(scaledCursors[cursorType].get_width())/float(cursors[cursorType].get_width()))
+	if cursorType < CursorTypes.VSIZE:
+		return preload("res://PvE/Art/CursorArt.gd").HAND_HOTSPOT * Vector2(scaledCursors[cursorType].get_size()) / Vector2(cursors[cursorType].get_size())
+	return cursorOffsets[cursorType] * (float(scaledCursors[cursorType].get_width())/float(cursors[cursorType].get_width()))
+
+func refreshHandCursor(force: bool = false):
+	return load("res://Code/Runtime/Behavior/Game/ProgressAndRewards.gd").refreshHandCursor(self, force)
 
 func changeCursorSize(newSize: float):
 	return load("res://Code/Runtime/Behavior/Game/ProgressAndRewards.gd").changeCursorSize(self, newSize)
@@ -317,7 +323,8 @@ func getCursorType():
 func getSoftwareCursor():
 	return (cursor == Cursor.SOFTWARE_SMALL or
 			cursor == Cursor.SOFTWARE_LARGE or
-			SteamHelper.STEAMDECK)
+			SteamHelper.STEAMDECK or
+			(handCursorUsesSoftware and cursor in [Cursor.HARDWARE_SMALL, Cursor.HARDWARE_LARGE]))
 
 func addControlOfInterest(control: Control, offset: Vector2 = Vector2.ZERO,
 	scrollContainer = null, childToScrollTo = null, layer = 0):

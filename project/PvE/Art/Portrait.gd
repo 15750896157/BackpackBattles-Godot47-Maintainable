@@ -9,11 +9,32 @@ var attack_motion: float = 0.0
 var defend_motion: float = 0.0
 var pose_kind: String = "slash"
 var rest_scale: float = 1.0
+var workbook_portrait_scale := 0.0
 var full_texture: Texture2D
 var shop_texture: Texture2D
 var art_key = ""
 var appearance = {"tint":Color.WHITE}
 const CATALOG = preload("res://PvE/Art/SuppliedArt.gd")
+const ENEMY_ART = preload("res://PvE/Art/NewArtCatalog.gd")
+const COMPACT_ENEMY_PORTRAITS := [
+	"road_guard_b",
+	"trail_breaker",
+	"cinder_runner",
+	"gear_hunter_elite",
+	"thorn_wall_elite",
+	"furnace_duelist",
+	"plate_warden",
+	"kiln_runner",
+	"cinder_bastion_elite",
+	"blood_loom_elite",
+	"court_blades",
+	"astral_guard",
+	"plague_oracle_elite",
+	"starbreaker_elite",
+	"boss_iron_beast",
+	"boss_cinder_engine",
+	"boss_star_regent",
+]
 @onready var body: Sprite2D = $Body
 @onready var character = get_parent().get_parent().get_parent()
 
@@ -27,8 +48,15 @@ func _ready():
 	shop_texture = AssetStream.resources.get(CATALOG.shop_actor_path(art_key))
 	body.texture = full_texture
 	set_meta("new_art_path", path)
-	# 怪物立绘使用贴图原始像素大小，不做缩放；玩家立绘仍按 420 的高度适配。
-	var factor = 1.0 if character.playerId == Character.ID.OPPONENT else 420.0 / body.texture.get_height()
+	if character.playerId == Character.ID.OPPONENT and ENEMY_ART.is_workbook_enemy(art_key):
+		var enemy_id: String = art_key.trim_prefix(ENEMY_ART.WORKBOOK_ENEMY_PREFIX)
+		if enemy_id in COMPACT_ENEMY_PORTRAITS:
+			var art_image := full_texture.get_image()
+			var visible := art_image.get_used_rect().size if art_image != null else Vector2i(full_texture.get_size())
+			var edge := maxi(visible.x, visible.y)
+			if edge > 0: workbook_portrait_scale = minf(4.0, 288.0 / float(edge))
+	# 玩家按 420 的高度适配，表内怪物按战斗区域等比适配。
+	var factor = _enemy_scale() if character.playerId == Character.ID.OPPONENT else 420.0 / body.texture.get_height()
 	rest_scale = factor
 	body.scale = Vector2.ONE * factor
 	body.position = Vector2(-body.texture.get_width() * factor * 0.5, -body.texture.get_height() * factor)
@@ -40,6 +68,13 @@ func _ready():
 static func enemy_art() -> String:
 	if Expedition.flow == null or Expedition.flow.run.is_empty(): return "skeleton"
 	return preload("res://PvE/Art/NewArtCatalog.gd").enemy_key(Expedition.flow.run.get("current_node",{}))
+
+func _enemy_scale() -> float:
+	if workbook_portrait_scale > 0: return workbook_portrait_scale
+	if not ENEMY_ART.is_workbook_enemy(art_key): return 1.0
+	# The worksheet contains both small previews and full-size artwork.
+	var source := body.texture.get_size()
+	return minf(4.0, minf(428.0 / source.x, 448.0 / source.y))
 
 func _finished(_name): bounce = 1.0
 func attack(kind: String = ""):
@@ -80,12 +115,11 @@ func _process(delta):
 	attack_motion = move_toward(attack_motion, 0.0, delta * 5.0)
 	defend_motion = move_toward(defend_motion, 0.0, delta * 3.8)
 	var wave = 0.0 if reduced else sin(clock * 2.4) * 2.0
-	position += Vector2((sin(clock * 70.0) * 5.0 * impact + sin(attack_motion * PI) * (18.0 if character.playerId == Character.ID.PLAYER else -18.0)) if not reduced else 0.0, wave - (sin(bounce * PI) * 15.0 if not reduced else 0.0))
+	position += Vector2((sin(attack_motion * PI) * (18.0 if character.playerId == Character.ID.PLAYER else -18.0)) if not reduced else 0.0, wave - (sin(bounce * PI) * 15.0 if not reduced else 0.0))
 	var height = 450.0 if combat else (420.0 if art_key == "armorer" else 390.0) if Game.state == Game.State.Shop else 430.0
 	if character.playerId == Character.ID.OPPONENT:
-		# 怪物按贴图原始像素大小显示，不再按高度表或外观倍率缩放。
-		height = float(body.texture.get_height())
-		if enemy_art() == "bat": position.y -= 65.0
+		height = float(body.texture.get_height()) * _enemy_scale()
+		if art_key == "bat": position.y -= 65.0
 	var factor = height / body.texture.get_height()
 	rest_scale = factor
 	var facing = 1.0 if character.playerId == Character.ID.PLAYER else -1.0
@@ -100,5 +134,4 @@ func _process(delta):
 	# Keep the feet fixed while skewing/rotating the illustration above them.
 	var feet = Vector2(body.texture.get_width()*0.5,body.texture.get_height())
 	body.position = -body.transform.basis_xform(feet)
-	var flash = 0.0 if Expedition.preferences != null and bool(Expedition.preferences.values.get("reduce_flash", false)) else impact
-	body.modulate = Color(appearance.tint.r, appearance.tint.g * (1.0-flash*0.3), appearance.tint.b * (1.0-flash*0.3), body.modulate.a)
+	body.modulate = Color(appearance.tint.r, appearance.tint.g, appearance.tint.b, body.modulate.a)

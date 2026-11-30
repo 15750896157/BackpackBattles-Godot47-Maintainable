@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://Art/Items/Exclusive/Animations/ChainsawAnimation.tscn" id="1"]
+
+[node name="Node2D" instance=ExtResource("1")]
+
+[node name="Sprite2D" parent="." index="1"]
+scale = Vector2(1.96, 1.96)
+offset = Vector2(-0.88, -88.74)

@@ -39,7 +39,7 @@ def main():
         print('Isolated test import failed. See ' + str(output)); return 1
     env = os.environ.copy()
     env['PVE_CONTENT_QA_DIR'] = str(output / 'resource_roundtrips')
-    env['PVE_CONTENT_QA_REPORT'] = str(output / 'content_tests.json')
+    env['PVE_CONTENT_QA_REPORT'] = str(output / 'content_native_validation.json')
     env['PVE_MIGRATION_FIXTURE_DIR'] = str(fixture_dir)
     results = []
     for name in NAMES + (['campaign_simulation'] if args.campaign else []):

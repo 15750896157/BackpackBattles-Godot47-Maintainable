@@ -34,6 +34,76 @@ func inspect_page(name:String):
 	get_viewport().push_input(wheel,true);await get_tree().process_frame
 	check(Expedition.popup_scroll.scroll_vertical==before,name+": wheel does not move UI")
 	samples.append({"page":name,"scope_resources":AssetStream.scopes.get("popup",{}).size()})
+func tap(control: Control) -> void:
+	var point := get_viewport().get_final_transform() * control.get_global_rect().get_center()
+	for pressed in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.index = 0
+		event.position = point
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await get_tree().process_frame
+
+func verify_book_picker(page: String) -> void:
+	var book = Expedition.menus.library
+	var bags := page == "bags"
+	var trigger := Expedition.panel.find_child("BookBagJump" if bags else "RecipeSearch",true,false) as Button
+	check(trigger != null, page+": visible picker entry")
+	if not (trigger != null):
+		return
+	var choices: Array = book.matches.duplicate()
+	await tap(trigger)
+	await settle()
+	var picker := Expedition.panel.find_child("BookBagPicker" if bags else "BookRecipePicker",true,false)
+	check(picker != null and picker.is_visible_in_tree(), page+": picker opens from visible button")
+	if not (picker != null and picker.is_visible_in_tree()):
+		return
+	await inspect_page(page+": picker open")
+	await shot(page+"-touch-picker")
+	if bags:
+		check((picker as Control).get_global_rect().end.y <= trigger.get_global_rect().position.y,
+			"bag picker leaves the open and close button reachable")
+		await tap(trigger)
+		await settle()
+		check(Expedition.panel.find_child("BookBagPicker",true,false)==null,"tapping the bag picker button again closes it")
+		await tap(trigger)
+		await settle()
+		picker = Expedition.panel.find_child("BookBagPicker",true,false)
+		var forward := picker.find_child("PickerNext",true,false) as Button
+		check(forward != null and not forward.disabled, "bag picker has more than one page")
+		if not (forward != null and not forward.disabled):
+			return
+		await tap(forward)
+		await settle()
+		picker = Expedition.panel.find_child("BookBagPicker",true,false)
+		var target := picker.find_child("BagChoice_6",true,false) as Button
+		check(target != null, "bag picker next page exposes its first bag")
+		if not (target != null):
+			return
+		await tap(target)
+		await settle()
+		check(book.selection == choices[6].id and book.page == 1,"bag picker selects a different bag and synchronizes list page")
+	else:
+		var known := choices.filter(func(entry):return entry.known)
+		check(known.size() > 1, "recipe fixtures contain discovered recipes")
+		if not (known.size() > 1):
+			return
+		var entry: Dictionary = known[1]
+		var target := picker.find_child("RecipeChoice_"+str(entry.id),true,false) as Button
+		check(target != null, "recipe picker shows a discovered recipe without typing")
+		if not (target != null):
+			return
+		await tap(target)
+		await settle()
+		check(book.query == entry.title and not book.matches.is_empty() and book.matches.all(func(r):return entry.title in r.title),
+			"recipe picker filters actual catalogue results")
+		check(book.detail_entry.data.id == entry.data.id, "recipe picker opens the exact selected recipe")
+		await tap(Expedition.panel.find_child("RecipeSearch",true,false))
+		await settle()
+		await tap(Expedition.panel.find_child("RecipeClearSearch",true,false))
+		await settle()
+		check(book.query.is_empty() and book.matches.size()==choices.size(),"clearing touch search restores all results")
+
 func run_tests():
 	DirAccess.make_dir_recursive_absolute(output)
 	while not Expedition.initialized:await get_tree().process_frame
@@ -55,6 +125,7 @@ func run_tests():
 				elif page in ["intel","enemy-build"]:Expedition.menus.journey.section="build" if page=="enemy-build" else "abilities";Expedition.show_current_enemy()
 				else:Expedition.menus.library.show_page(page)
 				await settle();await inspect_page(page+language+str(scale))
+				if language=="en" and scale==1.4 and page in ["bags","recipes"]:await verify_book_picker(page)
 				if scale==1.0 and page in ["advanced","items","recipes","enemies","guide"]:await shot(page+"-"+language)
 	for extent in [Vector2i(960,540),Vector2i(1280,1024),Vector2i(2560,1080)]:
 		DisplayServer.window_set_size(extent)

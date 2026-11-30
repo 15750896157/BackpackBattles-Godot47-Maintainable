@@ -25,6 +25,19 @@ func release_contains(table:String,id:String)->bool:
 func release_run(run:Dictionary)->bool:
 	return run.get("content_track","")==release_catalog.get("id","new_plan_20261102")
 
+# A bag can be added to release without removing it from ongoing legacy runs.
+func bag_availability_for_track(run: Dictionary, row: Dictionary) -> String:
+	var id := str(row["id"])
+	if release_run(run):
+		return str(row["availability"]) if release_contains("bags", id) else ""
+	var legacy: Dictionary = release_catalog.get("legacy_bag_availability", {})
+	if legacy.has(id):
+		return str(legacy[id])
+	return "" if release_contains("bags", id) else str(row["availability"])
+
+func intake_item_visible_for_track(run: Dictionary, id: String) -> bool:
+	return release_run(run) or id not in release_catalog.get("expedition_intake_shop_items", [])
+
 func release_loadout(id:String)->bool:
 	for values in release_catalog.get("loadouts",{}).values():
 		if id in values:return true

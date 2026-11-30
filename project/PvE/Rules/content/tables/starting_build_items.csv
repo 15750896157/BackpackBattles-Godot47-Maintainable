@@ -15,3 +15,11 @@ archer_precision,archer_precision_item_1,supply_wooden_bow,0,0,0
 archer_precision,archer_precision_item_2,supply_elven_tear,1,0,0
 archer_embers,archer_embers_item_1,supply_wooden_bow,0,0,0
 archer_embers,archer_embers_item_2,supply_flint,1,0,0
+gunslinger_starter,gunslinger_starter_item_1,supply_stone,0,0,0
+gunslinger_starter,gunslinger_starter_item_2,utility_knife,1,0,0
+adventurer_starter,adventurer_starter_item_1,wooden_sword,0,0,0
+adventurer_starter,adventurer_starter_item_2,supply_potted_plant,1,0,0
+flame_boxer_starter,flame_boxer_starter_item_1,legacy_brass_knuckles,0,0,0
+flame_boxer_starter,flame_boxer_starter_item_2,supply_flint,1,0,0
+engineer_starter,engineer_starter_item_1,utility_knife,0,0,0
+engineer_starter,engineer_starter_item_2,supply_copper_watch,0,1,0

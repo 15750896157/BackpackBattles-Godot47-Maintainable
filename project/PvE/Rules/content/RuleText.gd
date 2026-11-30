@@ -105,6 +105,7 @@ func effect(row: Dictionary, language: String = "zh_CN", context: Dictionary = {
 		"physical_damage": text = _b("造成%s点物理伤害；先扣护甲再扣生命", "Deal %s physical damage; armor absorbs it before health", language) % _n(value)
 		"true_damage": text = _b("造成%s点真实伤害；无视护甲", "Deal %s true damage, ignoring armor", language) % _n(value)
 		"gain_armor": text = _b("获得%s点护甲", "Gain %s armor", language) % _n(value)
+		"destroy_armor": text = _b("摧毁%s点护甲", "Destroy %s armor", language) % _n(value)
 		"heal": text = _b("恢复%s点生命；默认不保留溢出治疗", "Restore %s health; overhealing is discarded by default", language) % _n(value)
 		"gain_stamina": text = _b("恢复%s点耐力", "Restore %s stamina", language) % _n(value) if float(value) >= 0 else _b("消耗%s点耐力", "Consume %s stamina", language) % _n(-float(value))
 		"apply_status":
@@ -113,7 +114,16 @@ func effect(row: Dictionary, language: String = "zh_CN", context: Dictionary = {
 			else:
 				var parts = str(value).split(":"); var id = str(p.get("status_id", parts[0] if parts.size() > 1 else "")); var stacks = p.get("stacks", parts[1] if parts.size() > 1 else 1)
 				text = _b("施加%s层%s", "Apply %s stacks of %s", language) % [_n(stacks), term("statuses", id, language)]
-		"remove_status": text = _b("移除%s层%s", "Remove %s stacks of %s", language) % [_n(p.get("stacks", value)), _b("负面状态", "negative statuses", language) if str(p.get("status_id", "negative")) == "negative" else term("statuses", str(p.status_id), language)]
+		"random_status":
+			var polarity := str(p.get("polarity", "positive"))
+			var group := _b("一种随机负面状态", "one random negative status", language) if polarity == "negative" else _b("一种随机正面状态", "one random positive status", language)
+			text = _b("施加%s层%s", "Apply %s stacks of %s", language) % [_n(p.get("stacks", 1)), group]
+		"remove_status":
+			var id := str(p.get("status_id", "negative"))
+			var group := term("statuses", id, language)
+			if id == "negative": group = _b("负面状态", "negative statuses", language)
+			if id == "positive": group = _b("正面状态", "positive statuses", language)
+			text = _b("移除%s层%s", "Remove %s stacks of %s", language) % [_n(p.get("stacks", value)), group]
 		"convert_status": text = _b("将%s转化为%s，转化比例%s，向下取整", "Convert %s into %s at %s, rounding down", language) % [term("statuses", str(p.get("from", "poison")), language), term("statuses", str(p.get("to", "regeneration")), language), _pct(p.get("ratio", 1))]
 		"modify_cooldown_pct": text = _b("本场冷却时间%s；最短%s秒", "Cooldown duration %s this combat; minimum %s seconds", language) % [_signed(value, true), _n(db.value("minimum_cooldown_seconds", 0.5))]
 		"modify_damage_flat": text = _b("本场每次直接伤害%s", "Direct damage %s this combat", language) % _signed(value)
@@ -142,11 +152,11 @@ func effect(row: Dictionary, language: String = "zh_CN", context: Dictionary = {
 	if internal > 0: text += _b("。触发间隔至少%s秒", ". Internal cooldown: %s seconds", language) % _n(internal)
 	return text
 
-func item(id: String, language: String = "zh_CN") -> String:
+func item(id: String, language: String = "zh_CN", include_activation: bool = true) -> String:
 	var row = db.get_row("items", id)
 	if row.is_empty(): return bag(id, language)
 	var lines: Array = []
-	if float(row.cooldown) > 0: lines.append(_b("基础冷却%s秒；每次激活消耗%s耐力。", "Base cooldown %s seconds; consume %s stamina per activation.", language) % [_n(row.cooldown), _n(row.stamina_cost)])
+	if include_activation and float(row.cooldown) > 0: lines.append(_b("基础冷却%s秒；每次激活消耗%s耐力。", "Base cooldown %s seconds; consume %s stamina per activation.", language) % [_n(row.cooldown), _n(row.stamina_cost)])
 	for effect_row in db.rows("item_effects"):
 		if effect_row.item_id == id: lines.append(effect(effect_row, language, {"cooldown": float(row.cooldown)}))
 	return "\n".join(lines)
@@ -192,7 +202,7 @@ func affix(value, language: String = "zh_CN") -> String:
 	if row.is_empty(): return _b("无遭遇词缀", "No encounter affix", language)
 	return term("encounter_affixes", str(row.id), language) + "\n" + effect(row, language)
 
-func boss(id: String, language: String = "zh_CN", difficulty_id: String = "standard") -> String:
+func boss(id: String, language: String = "zh_CN", difficulty_id: String = "standard", intel_layout: bool = false) -> String:
 	var lines: Array = []
 	var offset = 0.0
 	var difficulty = db.get_row("difficulty_levels", difficulty_id)
@@ -205,16 +215,19 @@ func boss(id: String, language: String = "zh_CN", difficulty_id: String = "stand
 		for key in p:
 			match key:
 				"armor_gain": actions.append(_b("获得%s护甲", "gain %s armor", language) % _n(p[key]))
-				"burn": actions.append(_b("向敌方施加%s层灼烧", "apply %s burn stacks to the enemy", language) % _n(p[key]))
+				"burn": actions.append(_b("向敌方施加 %s 层灼烧" if intel_layout else "向敌方施加%s层灼烧", "apply %s burn stacks to the enemy", language) % _n(p[key]))
 				"heal": actions.append(_b("恢复%s生命", "restore %s health", language) % _n(p[key]))
 				"front_damage_flat": actions.append(_b("最左武器前方3格内的武器直接伤害+%s；无目标时强化该武器", "give weapons within 3 cells ahead of the leftmost weapon +%s direct damage; buff that weapon if no target", language) % _n(p[key]))
 		var threshold = clampf(float(row.health_threshold_pct) + (offset if int(row.phase) > 1 else 0.0), 0.0, 1.0)
 		var text = _b("阶段%s：生命阈值%s，预告%s秒。每%s秒：", "Phase %s: health threshold %s; telegraph %s seconds. Every %s seconds: ", language) % [_n(row.phase), _pct(threshold), _n(row.telegraph_seconds), _n(p.get("interval", 5))]
+		if intel_layout:
+			text = _b("阶段 %s：生命阈值 %s\n预告 %s 秒\n每 %s 秒：","Phase %s: health threshold %s\nWarning: %s s\nEvery %s s: ",language) % [_n(row.phase),_pct(threshold),_n(row.telegraph_seconds),_n(p.get("interval",5))]
 		text += _b("；", "; ", language).join(actions)
-		if p.has("cooldown_pct"): text += _b("；本阶段冷却时间%s", "; cooldown duration %s this phase", language) % _signed(p.cooldown_pct, true)
+		if p.has("cooldown_pct"):
+			text += ("\n" if intel_layout else _b("；", "; ", language)) + _b("本阶段冷却时间%s", "cooldown duration %s this phase", language) % _signed(p.cooldown_pct, true)
 		if p.has("damage_flat"): text += _b("；护甲被击破后，本阶段每次直接伤害+%s", "; after armor breaks, direct damage +%s this phase", language) % _n(p.damage_flat)
 		lines.append(text)
-	return "\n".join(lines)
+	return ("\n\n" if intel_layout else "\n").join(lines)
 
 func status(id: String, language: String = "zh_CN") -> String:
 	var row = db.get_row("statuses", id)
@@ -254,7 +267,7 @@ func dictionary(language: String = "zh_CN") -> Array:
 		["storage", "仓库", "Storage", "初始%s格，最多%s格；入库物品不战斗、不提供标签或空间效果。", "Starts at %s slots, maximum %s. Stored items do not fight or provide tags or spatial effects."],
 		["chain", "触发链", "Trigger chain", "根事件最多派生%s层；同物品同根事件默认一次；死亡会中断后续派生。", "Maximum derived depth %s per root event. Each item normally activates once per root; death interrupts later events."],
 		["fatigue", "疲劳", "Fatigue", "%s秒后进入疲劳；每%s秒双方递增真实伤害并降低治疗；不触发受击效果，同时死亡玩家失败。", "Fatigue begins after %s seconds. Every %s seconds both sides take increasing true damage and healing is reduced. It triggers no damage-taken effects; simultaneous death is a player loss."]]
-	var values = {"cooldown": [_n(db.value("minimum_cooldown_seconds", 0.5))], "stamina": [_n(db.value("stamina_retry_seconds", 0.2))], "critical": [_pct(db.value("crit_chance_cap", 0.75))], "lock": [_n(db.value("shop_lock_limit", 2))], "sale": [_pct(db.value("shop_discount_pct", 0.25))], "interest": [_n(db.value("interest_step_gold", 5)), _n(db.value("interest_cap", 2))], "storage": [_n(db.value("storage_start", 2)), _n(db.value("storage_cap", 4))], "chain": [_n(db.value("chain_depth_limit", 8))], "fatigue": [_n(db.value("fatigue_start_seconds", 85)), _n(db.value("fatigue_tick_seconds", 2))]}
+	var values = {"cooldown": [_n(db.value("minimum_cooldown_seconds", 0.5))], "stamina": [_n(db.value("stamina_retry_seconds", 0.2))], "critical": [_pct(db.value("crit_chance_cap", 0.75))], "lock": [_n(db.value("shop_lock_limit", 2))], "sale": [_pct(db.value("shop_discount_pct", 0.25))], "interest": [_n(db.value("interest_step_gold", 5)), _n(db.value("interest_cap", 2))], "storage": [_n(db.value("storage_cap", 4)), _n(db.value("storage_cap", 4))], "chain": [_n(db.value("chain_depth_limit", 8))], "fatigue": [_n(db.value("fatigue_start_seconds", 85)), _n(db.value("fatigue_tick_seconds", 2))]}
 	for row in terms:
 		var text = _b(row[3], row[4], language)
 		if values.has(row[0]): text = text % values[row[0]]

@@ -51,6 +51,7 @@ func run_tests() -> void:
 	_test_fatigue()
 	_test_effects()
 	_test_reactions()
+	_test_gunslinger_combo_order()
 	_test_all_triggers()
 	_test_limits_and_affixes()
 	_test_snapshot_content()
@@ -78,6 +79,20 @@ func _test_queue() -> void:
 	var generated = QueueClass.new(db)
 	check(not generated.push({"depth": 9}), "generated event ID rejection recorded")
 	check(generated.push({"depth": 0}), "generated IDs remain unique after rejected event")
+
+func _test_gunslinger_combo_order() -> void:
+	var passive = db.get_row("character_passives", "gunslinger_passive")
+	var ranged = item("legacy_stone", [effect("physical_damage", "value:2")], 0.6, {"tags": ["weapon", "ranged"]})
+	var early_dagger = item("supply_dagger", [effect("physical_damage", "value:2", "cooldown_ready", "enemy", {"per_combat_limit": 1})], 0.2)
+	var enemy = snapshot([], 500.0)
+	var engine = EngineClass.new(db)
+	var reversed = engine.simulate(snapshot([early_dagger, ranged], 30, {"passives": [passive]}), enemy, 71)
+	check(reversed.ok and events(reversed, "TRUE_DAMAGE").is_empty(), "short blade hit before a ranged hit cannot complete the combo")
+	var continuing_dagger = item("supply_dagger", [effect("physical_damage", "value:2")], 0.2)
+	var result = engine.simulate(snapshot([continuing_dagger, ranged], 30, {"passives": [passive]}), enemy, 71)
+	var bonus_hits: Array = events(result, "TRUE_DAMAGE")
+	var ranged_hits: Array = events(result, "PHYSICAL_DAMAGE").filter(func(event): return event.source == "legacy_stone")
+	check(result.ok and bonus_hits.size() == 1 and not ranged_hits.is_empty() and bonus_hits[0].tick >= ranged_hits[0].tick and bonus_hits[0].value == 4, "public ranged hit then alternate dagger gives exactly one combo")
 
 func _test_preview() -> void:
 	var blade = item("blade", [effect("physical_damage", "value:4")], 2.0)

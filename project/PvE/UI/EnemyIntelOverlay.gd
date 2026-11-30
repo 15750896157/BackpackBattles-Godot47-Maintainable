@@ -3,11 +3,16 @@ extends Control
 ## 不替换底层路线画布，关闭后仍停在原来的路线页。
 
 const REF = preload("res://PvE/UI/ReferenceCanvas.gd")
+const WORKBOOK = preload("res://PvE/UI/WorkbookPageSlices.gd")
+const LETTERING = preload("res://PvE/UI/BookReferenceSlices.gd")
 const ENEMY_ART = preload("res://PvE/Art/NewArtCatalog.gd")
 
 var page_ref
 var node_data: Dictionary
 var phase: int = 0
+var item_hint: PanelContainer
+var item_hint_text: Label
+var item_hint_scroll: ScrollContainer
 
 static func open(page, node: Dictionary, phase: int = 0) -> void:
 	var owner = page.owner
@@ -50,26 +55,29 @@ func build() -> void:
 	var shade := ColorRect.new()
 	shade.position = Vector2.ZERO
 	shade.size = Vector2(1920, 1080)
-	shade.color = Color(0.04, 0.03, 0.02, 0.66)
+	shade.color = Color(0.025, 0.02, 0.018, 0.73)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(shade)
-	_picture("intel_paper", Rect2(282, 185, 1366, 692), true)
-	var left := _picture("intel_flourish", Rect2(600, 261, 176, 35))
-	left.flip_h = true
-	_picture("intel_flourish", Rect2(1145, 261, 176, 35))
-	REF.text(self, ui.words("敌方情报", "Enemy intel"), Rect2(782, 241, 356, 74), 48)
-	_icon_button("close", Rect2(1562, 158, 101, 106), close)
+	_picture("intel_paper", Rect2(282,185,1359,689), true)
+	_picture("intel_flourish", Rect2(600, 261, 176, 35))
+	_picture("intel_flourish", Rect2(1145, 261, 176, 35)).flip_h = true
+	var heading := REF.text(self, ui.words("敌方情报", "Enemy intel"), Rect2(795,225,350,84), 64, Color("493225"))
+	_icon_button("close", Rect2(1557,157,101,106), close)
 	var portrait_path: String = page_ref.portrait_path(node_data)
 	var texture: Texture2D = AssetStream.resources.get(portrait_path) if AssetStream.resources.has(portrait_path) else load(portrait_path)
 	var portrait: TextureRect = ui.picture(self, texture, Vector2.ZERO)
-	portrait.position = Vector2(330, 407)
-	portrait.size = Vector2(281, 333)
+	portrait.position = Vector2(344,424)
+	portrait.size = Vector2(269,327)
 	portrait.modulate = ENEMY_ART.enemy_variant(node_data).tint
-	_picture("intel_name", Rect2(337, 757, 267, 53), true)
-	REF.text(self, owner.enemy_name(node_data), Rect2(343, 757, 255, 53), 29, Color("fff2cc"))
+	portrait.flip_h = ENEMY_ART.enemy_key(node_data) == "goblin"
+	_picture("intel_name", Rect2(355,756,199,48), true)
+	REF.text(self, owner.enemy_name(node_data), Rect2(360,756,188,48), 29, Color("3e342a"))
 	_build_phases()
 	_build_intel()
 	_build_bag()
+	LETTERING.apply_font(self)
+	heading.add_theme_font_size_override("font_size",67)
+	WORKBOOK.match_sheet_labels(self,WORKBOOK.INTEL_INK)
 
 func _build_phases() -> void:
 	var snapshot: Dictionary = page_ref.owner.detail_views.enemy_snapshot(node_data)
@@ -87,27 +95,60 @@ func _set_phase(target: int) -> void:
 
 func _build_intel() -> void:
 	var owner = page_ref.owner
-	_picture("intel_plate", Rect2(611, 384, 399, 440), true)
-	var detail := VBoxContainer.new()
-	detail.position = Vector2(629, 400)
-	detail.size = Vector2(360, 400)
-	add_child(detail)
-	var snapshot: Dictionary = owner.detail_views.enemy_snapshot(node_data)
-	if snapshot.get("ok", false):
-		owner.label("♥ %s    ◆ %s" % [snapshot.base_stats.max_health, snapshot.base_stats.stamina_max], detail, 24)
-	page_ref.ui.text_pages(detail, page_ref.ability_text(node_data), 354, 285, 21)
+	WORKBOOK.apply_texture(_picture("intel_plate",Rect2(627,375,390,445.5),true),"intel_column")
+	page_ref.intel_information(node_data,self,Rect2(642,432,361.5,375.5))
 
 func _build_bag() -> void:
 	var owner = page_ref.owner
-	var grid: Control = owner.detail_views.grid(owner.enemy_build(node_data, phase), self, _empty_tile())
+	var grid: Control = owner.detail_views.grid(owner.enemy_build(node_data, phase), self, _empty_tile(), false, _show_item_hint)
 	grid.position = Vector2(1041, 384)
+	item_hint = PanelContainer.new()
+	item_hint.name = "EnemyItemHint"
+	item_hint.position = Vector2(1041, 831)
+	item_hint.size = Vector2(558, 227)
+	item_hint.hide()
+	var background := StyleBoxFlat.new()
+	background.bg_color = Color("30251c")
+	background.border_color = Color("bfa371")
+	background.set_border_width_all(2)
+	background.set_corner_radius_all(8)
+	background.content_margin_left = 15
+	background.content_margin_right = 15
+	background.content_margin_top = 9
+	background.content_margin_bottom = 9
+	item_hint.add_theme_stylebox_override("panel", background)
+	add_child(item_hint)
+	item_hint_scroll = ScrollContainer.new()
+	item_hint_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	item_hint.add_child(item_hint_scroll)
+	item_hint_text = Label.new()
+	item_hint_text.name = "Description"
+	item_hint_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	item_hint_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	item_hint_text.add_theme_color_override("font_color", Color("fff2d4"))
+	item_hint_text.add_theme_font_size_override("font_size", 22)
+	item_hint_scroll.add_child(item_hint_text)
+	item_hint.mouse_exited.connect(_hide_item_hint_when_left)
+
+func _hide_item_hint_when_left() -> void:
+	await get_tree().create_timer(0.12).timeout
+	if not is_instance_valid(item_hint) or not item_hint.visible: return
+	var hovered := get_viewport().gui_get_hovered_control()
+	if hovered == item_hint or (hovered != null and item_hint.is_ancestor_of(hovered)): return
+	if hovered is TextureButton and hovered.has_meta("pve_entry") and is_ancestor_of(hovered): return
+	item_hint.hide()
+
+func _show_item_hint(description: String) -> void:
+	if description.is_empty():
+		_hide_item_hint_when_left()
+		return
+	item_hint_text.text = description
+	item_hint_scroll.scroll_vertical = 0
+	item_hint.show()
 
 ## 空格底图走新美术的浅色格，让敌人背包的占用/空格颜色分得清。
 func _empty_tile() -> Texture2D:
-	var path: String = preload("res://PvE/Art/SuppliedArt.gd").ui_path("cell_empty")
-	if path.is_empty():
-		path = "res://Art/Supplied20261102/ui/ui_cell_empty.png"
-	return load(path)
+	return WORKBOOK.texture("intel_empty_rows")
 
 ## 弹窗按需同步补齐纸面贴图：REF 只从 AssetStream 缓存取图，
 ## 路线页的 popup 作用域里没有这些情报页资源，直接取会是空图。

@@ -1,5 +1,12 @@
 [gd_scene format=3 uid="uid://bv5j0a17pgur2"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_status_well"]
+bg_color = Color(0.09, 0.14, 0.065, 0.42)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
 [node name="CombatSideHud" type="Control"]
 offset_left = 0.0
 offset_top = 0.0
@@ -110,6 +117,22 @@ text = "耐力"
 horizontal_alignment = 1
 vertical_alignment = 1
 metadata/art_font_size = 25
+
+[node name="BuffWell" type="Panel" parent="."]
+offset_left = 77.0
+offset_top = 70.0
+offset_right = 279.0
+offset_bottom = 142.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_status_well")
+
+[node name="DebuffWell" type="Panel" parent="."]
+offset_left = 344.0
+offset_top = 70.0
+offset_right = 551.0
+offset_bottom = 142.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_status_well")
 
 [node name="BuffCaption" type="Label" parent="."]
 offset_left = 14.0

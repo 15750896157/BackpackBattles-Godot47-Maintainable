@@ -179,8 +179,7 @@ func _fit_label(label: Label, scale_factor: float) -> void:
 func _button_feedback(button: BaseButton, tint: Color) -> void:
 	if button.disabled:
 		return
-	var tween := button.create_tween().set_ignore_time_scale(true)
-	tween.tween_property(button, "modulate", tint, 0.10)
+	button.modulate = tint
 
 func _on_pause_play() -> void:
 	if _model != null:

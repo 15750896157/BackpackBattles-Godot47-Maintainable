@@ -566,6 +566,7 @@ const cursorOffsets = {
 
 var cursor = Cursor.HARDWARE_SMALL
 var softwareCursor = null
+var handCursorUsesSoftware := false
 var softwareCursorScene = load("res://PvE/UI/Cursor/Cursor.tscn")
 var lastCursorType = -1 # Apply the supplied cursor at startup, before the first mouse motion.
 

@@ -82,7 +82,7 @@ func _test_placement():
 	_check(placement.validate(build).ok, "starter bag valid")
 	var l = _entry("broad_axe", "axe", 0, 0, 90)
 	var rotated = placement.local_cells(l)
-	_check(rotated.has(Vector2i(1, 0)) and rotated.has(Vector2i(0, 0)) and rotated.has(Vector2i(0, 1)), "rotation normalizes L shape")
+	_check(rotated.size() == 4 and [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(2, 1)].all(func(cell): return rotated.has(cell)), "rotation normalizes the four-cell broad axe shape")
 	_check(placement.auto_place(build, _entry("utility_knife", "a")).ok, "auto placement")
 	var before = build.duplicate(true)
 	_check(not placement.remove(build, "bag").ok and build == before, "bag removal rejects unsupported items atomically")

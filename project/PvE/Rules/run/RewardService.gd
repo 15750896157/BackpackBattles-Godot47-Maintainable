@@ -41,11 +41,12 @@ func content_pool(run: Dictionary, type: String, params: Dictionary) -> Array:
 	var is_bag = type == "bag_pool"
 	for row in db.rows("bags" if is_bag else "items"):
 		# 物品奖励只按归属过滤；背包仍走发布清单。
-		if is_bag and db.release_contains("bags",row.id)!=db.release_run(run):continue
+		if is_bag and db.bag_availability_for_track(run, row).is_empty(): continue
 		if int(row.chapter_min) > int(run.act) and not bool(params.get("ignore_chapter_gate", false)): continue
 		var rarity = str(params.get("rarity", ""))
 		if not rarity.is_empty() and row.rarity not in rarity.split("_or_"): continue
 		if not is_bag:
+			if not db.intake_item_visible_for_track(run, str(row.id)): continue
 			var owner = str(params.get("owner", "current_or_public"))
 			var owners: Array = ["public", run.character_id]
 			if owner == "alchemist_or_public": owners = ["public", "alchemist"]

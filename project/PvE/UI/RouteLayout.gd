@@ -64,7 +64,7 @@ static func header(root:Control,owner,back_key: String = "back",with_codex: bool
 	REF.picture(root,"route_header_chip",Rect2(89,43,126,39),true)
 	REF.picture(root,"route_header_chip",Rect2(230,43,148,39),true)
 	REF.picture(root,"route_coin",Rect2(75,42,39,39));REF.text(root,str(int(owner.flow.run.gold)),Rect2(120,43,95,39),26,Color("fff0cd"),2)
-	REF.picture(root,"camp_heart",Rect2(219,43,45,36));REF.text(root,"%d/%d"%[int(owner.flow.run.health),int(owner.flow.run.max_health)],Rect2(268,43,110,39),26,Color("fff0cd"),2)
+	REF.picture(root,"camp_heart",Rect2(219,43,45,36));REF.text(root,"%d/%d"%[ceili(float(owner.flow.run.health)),ceili(float(owner.flow.run.max_health))],Rect2(268,43,110,39),26,Color("fff0cd"),2)
 	REF.text(root,owner.bilingual("第 %d 章 · 第 %d 站","Act %d · Node %d")%[int(owner.flow.run.act),int(owner.flow.run.step)],Rect2(395,43,300,39),25,Color("ffe0af"),2)
 	if bool(owner.flow.run.get("route_pending",false)):
 		REF.button(root,back_key,Rect2(52,938,117,86),owner.close_popup).name="RouteCancel"

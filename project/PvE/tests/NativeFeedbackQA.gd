@@ -141,7 +141,7 @@ func test_feedback():
 	var hit_before = feedback.hit
 	var number_before = damage_number_count()
 	play_batch(damage_index)
-	check(feedback.hit > hit_before and damage_target.damageAnimation.current_animation == "Hit", "default real damage event starts original Hit animation")
+	check(feedback.hit == hit_before and damage_target.damageAnimation.current_animation != "Hit", "damage event does not start a decorative flash")
 	check(damage_number_count() > number_before, "default real damage event creates original floating damage text")
 	await snapshot("01-default-original-hit")
 	reset_actors()
@@ -152,7 +152,7 @@ func test_feedback():
 	Expedition.preferences.values.reduce_effects = true
 	number_before = damage_number_count()
 	play_batch(damage_index)
-	check(damage_number_count() == number_before, "reduce-effects suppresses floating damage text")
+	check(damage_number_count() > number_before, "damage numbers survive older reduce-effects preferences")
 	reset_actors()
 	weapon.animation.stop()
 	Expedition.preferences.values.reduce_effects = false
@@ -161,7 +161,7 @@ func test_feedback():
 	var activation_before = weapon.shadowTween
 	play_batch(activation_index)
 	check(activation_actor.attackMovingForward, "default weapon activation starts native actor attack movement")
-	check(weapon.shadowTween!=activation_before and weapon.shadowTween!=null and weapon.shadowTween.is_valid(), "default weapon activation starts footprint-relative item motion")
+	check(weapon.shadowTween == activation_before, "weapon activation skips decorative item motion")
 	reset_actors()
 	weapon.animation.stop()
 	Expedition.preferences.values.reduce_effects = true

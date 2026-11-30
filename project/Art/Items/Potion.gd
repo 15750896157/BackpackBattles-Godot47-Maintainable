@@ -2,6 +2,7 @@ extends Item
 class_name Potion
 
 @export var potionColor: Color
+const APPROVED_LAYERS = preload("res://PvE/Art/ApprovedPotionLayers.gd")
 
 var connectorScene = load("res://Animation/Items/Animations/PotionConnector.tscn")
 const drinkSound = preload("res://Audio/Sound/PotionDrink.wav")
@@ -25,6 +26,20 @@ func _ready() -> void :
 		add_child(connector)
 
 		$Icon/Flask1Overlay.use_parent_material = true
+	var definition_id := str(get_meta("pve_definition_id", ""))
+	if pve_is_view() and APPROVED_LAYERS.has_layers(definition_id):
+		APPROVED_LAYERS.configure_icon(sprite, definition_id)
+		fluidGradientTex = fluid.material.get_shader_parameter("gradient")
+		fluidGradient = fluidGradientTex.gradient.duplicate()
+
+func createAnimation():
+	var definition_id := str(get_meta("pve_definition_id", ""))
+	if not pve_is_view() or not APPROVED_LAYERS.has_layers(definition_id):
+		return super.createAnimation()
+	var clip = load("res://Code/Runtime/Behavior/Items/AnimationAndEffects.gd").createAnimation(self, APPROVED_LAYERS.animation_for(definition_id))
+	APPROVED_LAYERS.configure_icon(clip.get_node("Sprite2D"), definition_id)
+	APPROVED_LAYERS.align_and_draw(clip.get_node("Sprite2D"), 0)
+	return clip
 
 func prepare():
 	super.prepare()

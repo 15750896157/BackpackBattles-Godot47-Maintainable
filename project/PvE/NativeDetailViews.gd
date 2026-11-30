@@ -33,7 +33,7 @@ func enemy_snapshot(node: Dictionary) -> Dictionary:
 func show_enemy(node: Dictionary, phase: int = 1):
 	owner.menus.journey.show_page(node,phase)
 
-func grid(build: Dictionary, parent: Node, empty_tile: Texture2D = null) -> Control:
+func grid(build: Dictionary, parent: Node, empty_tile: Texture2D = null, show_bag_art: bool = true, inspect_item: Callable = Callable()) -> Control:
 	var canvas = Control.new()
 	canvas.custom_minimum_size = Vector2(558, 434)
 	canvas.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
@@ -44,17 +44,25 @@ func grid(build: Dictionary, parent: Node, empty_tile: Texture2D = null) -> Cont
 	for bag in build.bags:
 		for cell in owner.flow.placement.cells(bag): supported[cell] = true
 	for y in 7:
+		var row_tile := empty_tile
+		if empty_tile != null and empty_tile.get_height() == empty_tile.get_width()*7:
+			var slice := AtlasTexture.new()
+			slice.atlas = empty_tile
+			var cell_size := empty_tile.get_width()
+			slice.region = Rect2(0,y*cell_size,cell_size,cell_size)
+			slice.filter_clip = true
+			row_tile = slice
 		for x in 9:
 			var tile = TextureRect.new()
 			var occupied := supported.has(Vector2i(x,y))
 			tile.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tile.texture = empty_tile if empty_tile != null and not occupied else tile_texture
+			tile.texture = row_tile if empty_tile != null and not occupied else tile_texture
 			tile.position = Vector2(x, y) * 62
 			tile.size = Vector2(60,60) if empty_tile != null else Vector2(62,62)
-			tile.modulate = Color(1,1,1,0.55) if empty_tile != null else Color(1,1,1,0.38) if occupied else Color(0.25, 0.25, 0.25, 0.12)
+			tile.modulate = (Color.WHITE if not show_bag_art else Color(1,1,1,0.55)) if empty_tile != null else Color(1,1,1,0.38) if occupied else Color(0.25, 0.25, 0.25, 0.12)
 			tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			canvas.add_child(tile)
-	if empty_tile != null:
+	if empty_tile != null and show_bag_art:
 		for bag in build.bags:
 			var cells: Array = owner.flow.placement.local_cells(bag)
 			if cells.is_empty(): continue
@@ -88,7 +96,12 @@ func grid(build: Dictionary, parent: Node, empty_tile: Texture2D = null) -> Cont
 		hit_mask.create(Vector2i(button.size))
 		for cell in cells: hit_mask.set_bit_rect(Rect2i(Vector2i(cell - min_cell) * 62, Vector2i(62, 62)), true)
 		button.texture_click_mask = hit_mask
-		button.tooltip_text = definition_text(entry.definition_id) + "\n" + owner.t("native.placement", {"x": int(entry.x) + 1, "y": int(entry.y) + 1, "rotation": int(entry.rotation)})
+		var description: String = definition_text(entry.definition_id) + "\n" + owner.t("native.placement", {"x": int(entry.x) + 1, "y": int(entry.y) + 1, "rotation": int(entry.rotation)})
+		if inspect_item.is_valid():
+			button.mouse_entered.connect(inspect_item.bind(description))
+			button.mouse_exited.connect(inspect_item.bind(""))
+		else:
+			button.tooltip_text = description
 		button.focus_mode = Control.FOCUS_ALL
 		button.set_meta("pve_entry", entry.duplicate(true))
 		canvas.add_child(button)

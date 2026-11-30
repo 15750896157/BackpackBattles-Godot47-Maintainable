@@ -1,7 +1,10 @@
 extends RefCounted
 ## Two flat sheets; the first uses the supplied 1768 x 992 reference coordinates.
 const REF = preload("res://PvE/UI/ReferenceCanvas.gd")
+const CONTROLS = preload("res://PvE/UI/BookReferenceSlices.gd")
+const WORKBOOK = preload("res://PvE/UI/WorkbookPageSlices.gd")
 const KEYS = ["window","settings_plate","close","check","checkbox","highlight","slider_fill","slider_base","slider_knob","ornament","button","button_blue"]
+const FOOTER_X = [351.0, 756.5, 1162.0]
 var owner
 var ui
 var section = "general"
@@ -22,23 +25,49 @@ func show_page(target: String = "general"):
 	var content = Control.new(); content.name = "SettingsReference1768"
 	content.scale = Vector2(1920.0/1768.0,1080.0/992.0); content.size = Vector2(1768,992)
 	root.add_child(content)
-	REF.picture(content,"window",Rect2(277,170,1205,692),true)
-	REF.picture(content,"ornament",Rect2(508,275,176,35))
-	REF.picture(content,"ornament",Rect2(1053,275,176,35)).flip_h = true
-	REF.text(content,ui.words("游戏设置","Game settings"),Rect2(710,240,320,90),64)
+	var title_preview: bool = section == "general" and not owner.active and not return_to_selection
+	if title_preview:
+		WORKBOOK.apply_texture(REF.picture(content,"window",Rect2(0,0,1768,992),true),"settings_street")
+	REF.picture(content,"window",Rect2(276,168,1205,691),true)
+	REF.picture(content,"ornament",Rect2(510,274,176,35))
+	REF.picture(content,"ornament",Rect2(1054,274,176,35)).flip_h = true
+	REF.text(content,ui.words("游戏设置","Game settings"),Rect2(706,244,350,90),64,Color("47301d")).set_meta("settings_font_weight",700)
 	REF.button(content,"close",Rect2(1406,128,101,106),close_page).name = "CloseMenu"
 	owner.back_action = close_page
 	if section == "general": main_sheet(content)
 	else: advanced_sheet(content)
-	# 底部两按钮与上方设置板边框对齐：左板左缘 x=351、右板右缘 x=1408（按钮贴图按宽度适配，rect 边即可见边）。
-	REF.button(content,"button_blue",Rect2(1168,752,240,55),func():show_page("advanced" if section == "general" else "general"),ui.words("更多设置" if section == "general" else "基本设置","More settings" if section == "general" else "Basic settings"),25).name = "SettingsNextSheet"
-	REF.button(content,"button",Rect2(351,752,220,55),owner.show_ui_guide,ui.words("界面教程","UI guide"),25).name = "SettingsGuide"
+	var more_caption: String = ui.words("更多设置" if section == "general" else "基本设置","More settings" if section == "general" else "Basic settings")
+	var more := REF.button(content,"button_blue",footer_rect(2),func():show_page("advanced" if section == "general" else "general"),more_caption,25)
+	more.name = "SettingsNextSheet"
+	more.tooltip_text = more_caption
+	var guide_caption: String = ui.words("界面教程","UI guide")
+	var guide := REF.button(content,"button",footer_rect(0),owner.show_ui_guide,guide_caption,25)
+	guide.name = "SettingsGuide"
+	guide.tooltip_text = guide_caption
+	CONTROLS.reveal_on_focus(more,title_preview)
+	CONTROLS.reveal_on_focus(guide,title_preview)
 	if owner.active:
-		var save = REF.button(content,"button",Rect2(690,752,380,55),owner.return_to_title,ui.words("保存并返回主页","Save and return"),25)
+		var save = REF.button(content,"button",footer_rect(1),owner.return_to_title,ui.words("保存并返回主页","Save and return"),25)
 		save.name = "SaveAndExit";save.set_meta("action_caption",owner.t("ui.save_menu"))
 	elif return_to_selection and section == "advanced":
-		REF.button(content,"button",Rect2(690,752,380,55),func():owner.menus.runs.seed_value=Time.get_ticks_usec()&0xffffffff,ui.words("换一张地图","Shuffle map"),25).name="ShuffleSeed"
+		REF.button(content,"button",footer_rect(1),func():owner.menus.runs.seed_value=Time.get_ticks_usec()&0xffffffff,ui.words("换一张地图","Shuffle map"),25).name="ShuffleSeed"
+	if section == "general":
+		var family = PackedStringArray(["SimSun","Songti SC","Noto Serif CJK SC"])
+		var text_font := SystemFont.new()
+		text_font.font_names = family
+		text_font.font_weight = 500
+		text_font.fallbacks = [Expedition.ui_font]
+		var heading_font := SystemFont.new()
+		heading_font.font_names = family
+		heading_font.font_weight = 700
+		heading_font.fallbacks = [Expedition.ui_font]
+		for label: Label in content.find_children("*","Label",false,false):
+			label.add_theme_font_override("font",heading_font if label.has_meta("settings_font_weight") else text_font)
+		WORKBOOK.match_sheet_labels(content,WORKBOOK.SETTINGS_INK)
 	REF.fade_in(root)
+func footer_rect(column: int) -> Rect2:
+	return Rect2(FOOTER_X[column], 752, 246, 55)
+
 func close_page():
 	if return_to_selection:owner.menus.runs.new_setup()
 	else:owner.view_return()
@@ -88,7 +117,7 @@ func advanced_sheet(root: Control):
 	cycle(left, "ui_scale", ui.words("字号", "Text size"), ["80%", "100%", "120%", "140%"], [0.8, 1.0, 1.2, 1.4], refresh)
 	cycle(left, "window_mode", ui.words("显示", "Display"), [ui.words("窗口","Window"),ui.words("无边框","Borderless"),ui.words("全屏","Full screen")], ["windowed","borderless","fullscreen"])
 	cycle(left, "resolution", ui.words("分辨率", "Resolution"), ["1280×720","1366×768","1600×900","1920×1080","1280×1024","2560×1080"], ["1280x720","1366x768","1600x900","1920x1080","1280x1024","2560x1080"])
-	for key in ["reduce_flash","reduce_motion","reduce_effects","high_contrast"]:
+	for key in ["reduce_motion","high_contrast"]:
 		var toggle = CheckBox.new();toggle.text = owner.t("native."+key);toggle.button_pressed = bool(model.snapshot()[key]);toggle.custom_minimum_size = Vector2(460,65)
 		toggle.set_meta("preference_key",key);toggle.add_theme_font_size_override("font_size",24)
 		right.add_child(toggle)

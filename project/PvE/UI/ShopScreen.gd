@@ -96,6 +96,12 @@ func _ready() -> void:
 	$TouchRotateLeft.pressed.connect(_rotate.bind(false))
 	$TouchRotateRight.pressed.connect(_rotate.bind(true))
 	_labels = find_children("*", "Label", true, false)
+	for entry: Dictionary in _prices:
+		var tag: TextureButton = entry.tag
+		var position_under_price := Vector2(tag.position.x - 2, tag.position.y + tag.size.y)
+		var footprint := REF.text(tag.get_parent(), "", Rect2(position_under_price, Vector2(92, 26)), 21, Color("fff3d8"), 3)
+		footprint.name = "FootprintCount"
+		entry["footprint"] = footprint
 	if _model != null:
 		_apply_art()
 		refresh_display()
@@ -143,6 +149,20 @@ func refresh_display() -> void:
 	for button in rotation_buttons():
 		button.visible = shop.controls.can_rotate
 	_update_prices(shop, host.offers, chinese)
+	for index in _prices.size():
+		var badge: Dictionary = _prices[index]
+		var offer: Dictionary = shop.slots[index] if index < shop.slots.size() else {}
+		var count := int(offer.get("cell_count", 0))
+		var reserve_hint := ""
+		if badge.tag.visible:
+			if bool(offer.get("locked", false)):
+				reserve_hint = "点击取消保留商品" if chinese else "Click to release this offer"
+			else:
+				reserve_hint = "点击保留商品，刷新时不会换掉" if chinese else "Click to reserve this offer through refreshes"
+		badge.tag.tooltip_text = reserve_hint
+		badge.sale.tooltip_text = reserve_hint
+		badge.footprint.visible = badge.tag.visible and count > 0
+		badge.footprint.text = ("占 %d 格" if chinese else "%d cells") % count
 	$ClassName.text = host.name
 	$HealthBar.value = 100.0 * float(host.health) / maxf(1.0, float(host.max_health))
 	$StaminaBar.value = 100.0 * float(host.stamina) / maxf(1.0, float(host.max_stamina))
@@ -224,7 +244,7 @@ func _fit_label(label: Label, scale_factor: float) -> void:
 
 func _feedback(button: TextureButton, tint: Color) -> void:
 	if not button.disabled:
-		button.create_tween().set_ignore_time_scale(true).tween_property(button, "modulate", tint, 0.10)
+		REF.feedback(button, tint)
 
 func _toggle_lock(index: int) -> void:
 	refresh_display()

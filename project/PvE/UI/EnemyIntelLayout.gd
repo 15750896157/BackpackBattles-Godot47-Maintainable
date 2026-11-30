@@ -1,6 +1,8 @@
 extends RefCounted
 
 const REF = preload("res://PvE/UI/ReferenceCanvas.gd")
+const WORKBOOK = preload("res://PvE/UI/WorkbookPageSlices.gd")
+const LETTERING = preload("res://PvE/UI/BookReferenceSlices.gd")
 const KEYS = ["intel_paper", "intel_flourish", "intel_plate", "intel_name", "close", "board_guide"]
 
 static func show_page(page, node: Dictionary, phase: int) -> void:
@@ -44,27 +46,24 @@ static func show_page(page, node: Dictionary, phase: int) -> void:
 	var portrait: TextureRect = ui.picture(root, AssetStream.resources.get(portrait_path), Vector2.ZERO)
 	portrait.position = Vector2(330,407)
 	portrait.size = Vector2(281,333)
-	portrait.modulate = preload("res://PvE/Art/NewArtCatalog.gd").enemy_variant(node).tint
+	var enemy_art := preload("res://PvE/Art/NewArtCatalog.gd")
+	portrait.modulate = enemy_art.enemy_variant(node).tint
+	portrait.flip_h = enemy_art.enemy_key(node) == "goblin"
 	REF.picture(root, "intel_name", Rect2(337,757,267,53), true)
 	REF.text(root, owner.enemy_name(node), Rect2(343,757,255,53), 29, Color("fff2cc"))
 
-	REF.picture(root, "intel_plate", Rect2(625,378,399,440), true)
-	var detail := VBoxContainer.new()
-	detail.position = Vector2(643,394)
-	detail.size = Vector2(360,400)
-	root.add_child(detail)
-	var snapshot: Dictionary = owner.detail_views.enemy_snapshot(node)
-	if snapshot.get("ok", false):
-		owner.label("♥ %s    ◆ %s" % [snapshot.base_stats.max_health,snapshot.base_stats.stamina_max], detail, 24)
-	ui.text_pages(detail, page.ability_text(node), 354, 285, 21)
-
+	WORKBOOK.apply_texture(REF.picture(root,"intel_plate",Rect2(627,375,390,445.5),true),"intel_column")
+	page.intel_information(node,root,Rect2(642,432,361.5,375.5))
+	var snapshot:Dictionary = owner.detail_views.enemy_snapshot(node)
 	var phases: Array = snapshot.get("boss_phases", [])
 	for index in phases.size():
 		var target := int(phases[index].phase)
 		var button := REF.button(root, "intel_name", Rect2(1041 + index * 116,327,106,44),
 			func(): page.show_page(node,target), str(target), 23)
 		button.disabled = target == phase
-	var grid: Control = owner.detail_views.grid(owner.enemy_build(node,phase), root, REF.texture("board_guide"))
+	var grid: Control = owner.detail_views.grid(owner.enemy_build(node,phase), root, WORKBOOK.texture("intel_empty_rows"))
 	grid.position = Vector2(1041,384)
+	LETTERING.apply_font(root)
+	WORKBOOK.match_sheet_labels(root,WORKBOOK.INTEL_INK)
 	REF.fade_in(root)
 	owner.focus_popup()

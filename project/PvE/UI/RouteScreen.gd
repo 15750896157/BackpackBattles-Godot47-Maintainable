@@ -9,6 +9,9 @@ signal codex_requested
 
 const CARD = preload("res://PvE/UI/RouteCard.tscn")
 const REF = preload("res://PvE/UI/ReferenceCanvas.gd")
+const WORKBOOK = preload("res://PvE/UI/WorkbookPageSlices.gd")
+const BOOK = preload("res://PvE/UI/BookReferenceSlices.gd")
+const THREE_CARD_ORDER := {"route_tab":0, "route_tab_danger":1, "route_tab_elite":2}
 
 func configure(state: Dictionary, descriptions: Array[Dictionary], art: Dictionary, font: Font) -> bool:
 	var pending: bool = state.route_pending
@@ -22,11 +25,24 @@ func configure(state: Dictionary, descriptions: Array[Dictionary], art: Dictiona
 	var back: TextureButton = get_node("Back")
 	back.name = "RouteCancel" if pending else "JourneyReturn"
 	back.pressed.connect(back_requested.emit)
-	get_node("JourneySettings").pressed.connect(settings_requested.emit)
-	get_node("JourneyCodex").pressed.connect(codex_requested.emit)
-	for index in count:
+	var settings := get_node("JourneySettings") as TextureButton
+	var codex := get_node("JourneyCodex") as TextureButton
+	settings.pressed.connect(settings_requested.emit)
+	codex.pressed.connect(codex_requested.emit)
+	if not pending:
+		BOOK.reveal_on_focus(settings,true)
+		BOOK.reveal_on_focus(codex,true)
+	var indices := range(count)
+	if count == 3:
+		indices.sort_custom(func(a: int, b: int) -> bool:
+			var rank_a: int = THREE_CARD_ORDER.get(descriptions[a].tab,THREE_CARD_ORDER.size())
+			var rank_b: int = THREE_CARD_ORDER.get(descriptions[b].tab,THREE_CARD_ORDER.size())
+			return rank_a < rank_b if rank_a != rank_b else a < b)
+	for slot in indices.size():
+		var index: int = indices[slot]
 		var card: Control = CARD.instantiate()
-		card.position.x = 104.0 + index * 606.0 if count == 3 else 310.0 + index * 780.0
+		var gap := 598.0 if count == 3 else 780.0
+		card.position.x = (112.0 if count == 3 else (1920.0 - (521.0 + (count-1)*gap))/2.0) + slot*gap
 		var row := descriptions[index]
 		var choice: Button = card.get_node("Choice")
 		var go: TextureButton = card.get_node("Go")
@@ -39,7 +55,7 @@ func configure(state: Dictionary, descriptions: Array[Dictionary], art: Dictiona
 		choice.pressed.connect(choice_requested.emit.bind(index))
 		go.pressed.connect(choice_requested.emit.bind(index))
 		intel.pressed.connect(intel_requested.emit.bind(index))
-		card.get_node("Tab").texture = art[row.tab]
+		WORKBOOK.apply_texture(card.get_node("Tab"),row.tab)
 		card.get_node("Portrait").texture = row.portrait
 		card.get_node("Portrait").modulate = row.tint
 		card.get_node("Portrait").name = "RoutePortrait_%d" % index
@@ -50,19 +66,27 @@ func configure(state: Dictionary, descriptions: Array[Dictionary], art: Dictiona
 		if row.elite:
 			var frame: TextureRect = card.get_node("Frame")
 			frame.texture = art.route_card_elite
-			frame.position -= Vector2(38,39)
-			frame.size = Vector2(598,736)
+			frame.position -= Vector2(29,28)
+			frame.size = Vector2(579,717)
 			card.get_node("Motif").hide()
 		if row.tab != "route_tab":
-			for heading in [card.get_node("Name"), card.get_node("Subtitle")]:
-				heading.add_theme_color_override("font_color", Color("fff0bb"))
+			var heading_color := Color("cbea73") if row.tab=="route_tab_danger" else Color("ffa95b")
+			card.get_node("Name").add_theme_color_override("font_color",heading_color)
+			card.get_node("Subtitle").add_theme_color_override("font_color",Color("593426"))
 		get_node("Cards").add_child(card)
 	return true
 
 func _bind(root: Control, data: Dictionary, art: Dictionary, font: Font) -> void:
 	for node in root.find_children("*", "Control", true, false):
 		if node.has_meta("route_texture"):
-			var texture: Texture2D = art[node.get_meta("route_texture")]
+			var key: String = node.get_meta("route_texture")
+			var texture: Texture2D = art[key]
+			if key == "route_go":
+				texture = WORKBOOK.texture("route_start")
+				node.stretch_mode = TextureButton.STRETCH_SCALE
+			elif key == "route_reward_slot":
+				texture = WORKBOOK.texture("route_reward")
+				REF.frame(node,Rect2(Vector2.ONE,node.size-Vector2(2,2)),Color("775a31"),17,3)
 			if node is TextureButton:
 				node.texture_normal = texture
 				node.mouse_entered.connect(REF.feedback.bind(node, Color(1.08, 1.06, 1.0)))
@@ -73,7 +97,12 @@ func _bind(root: Control, data: Dictionary, art: Dictionary, font: Font) -> void
 				node.texture = texture
 			node.set_meta("reference_rect", Rect2(root.position + node.position, node.size))
 		elif node is Label and node.has_meta("route_text"):
-			_set_label(node, str(data.get(node.get_meta("route_text"), "")), font)
+			var key: String = node.get_meta("route_text")
+			_set_label(node,str(data.get(key,"")),BOOK.book_font() if key == "name" else font)
+			if key == "prepare":
+				node.add_theme_color_override("font_color",Color("e5f5ff"))
+				node.add_theme_color_override("font_outline_color",Color("274d6b"))
+				node.add_theme_constant_override("outline_size",5)
 
 func _set_label(label: Label, value: String, font: Font) -> void:
 	var extent := label.size

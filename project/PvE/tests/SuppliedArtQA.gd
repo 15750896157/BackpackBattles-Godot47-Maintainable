@@ -88,7 +88,7 @@ func run_tests():
 	check(not Expedition.scenery.live.has("combat"),"unused chapter scenery released")
 	Expedition.flow.screen_state="REST";Expedition.menus.runs.event();await settle()
 	var camp=Expedition.panel.find_child("RestCampArt",true,false)
-	check(camp!=null and camp.texture!=null and camp.texture.resource_path==ART.ui_path("camp"),"rest camp loaded through guarded popup resource scope")
+	check(camp!=null and camp.texture!=null and camp.texture.resource_path=="res://Art/WorkbookPageSlices/camp_environment.png","rest camp loaded through guarded popup resource scope")
 	await shot("rest-camp")
 	var file=FileAccess.open(output.path_join("supplied-art-report.json"),FileAccess.WRITE)
 	file.store_string(JSON.stringify({"ok":failures.is_empty(),"checks":checks,"failures":failures},"\t"));file.close()

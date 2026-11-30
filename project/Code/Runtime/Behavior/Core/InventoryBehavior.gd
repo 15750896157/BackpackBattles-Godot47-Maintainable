@@ -76,7 +76,7 @@ static func cleanUp(subject: Receiver):
 	subject.aboveTilemap.clear()
 
 static func canAddItem(subject: Receiver, item: Item, checkCollision, checkBags):
-	if item.pve_is_view(): return Expedition.bridge.preview(item).ok
+	if item.pve_is_view(): return Expedition.bridge.preview(item, false).ok
 	var insideCells = subject.getPlacableCells()
 	var collisionPoints = item.getCollisionPoints()
 
@@ -95,6 +95,13 @@ static func canAddItem(subject: Receiver, item: Item, checkCollision, checkBags)
 	return true
 
 static func previewItem(subject: Receiver, item):
+	subject.clearHoveredCache()
+	if item.pve_is_view():
+		var target: Dictionary = Expedition.bridge.drag_target_preview(item, Expedition.bridge.drag_pointer(item))
+		if not target.is_empty():
+			var feedback = subject.get_node_or_null("SuppliedHover")
+			if feedback != null: feedback.show_drop_target(target.rect, target.ok)
+			return
 	if item.isBag():
 		for cell in LegacyGrid.used_cells_by_id(subject.tilemap, subject.Tile.PotentialSpace):
 			subject.tilemap.set_cell(0, Vector2i(cell), subject.Tile.PotentialSpaceHovered, Vector2i.ZERO, 0)
@@ -108,12 +115,19 @@ static func previewItem(subject: Receiver, item):
 		collisionPoints = item.getCollisionPoints()
 	var cells = subject.getCellsForGlobalPositions(collisionPoints)
 
-	subject.clearHoveredCache()
 	for cell in cells:
 		subject.curHovered[cell] = true
 
+	var native_preview: Dictionary = Expedition.bridge.preview(item) if item.pve_is_view() else {}
+	if native_preview.has("swap_uid"):
+		var overlay = subject.get_node_or_null("SuppliedHover")
+		if overlay != null:
+			overlay.show_swap_hint(cells)
+			return
+
+	var can_place: bool = bool(native_preview.ok) if not native_preview.is_empty() else subject.canAddItemOrBag(item)
 	if item.isBag():
-		if subject.canAddBag(item):
+		if can_place:
 			for cell in cells:
 				subject.tilemap.set_cell(0, Vector2i(cell), subject.Tile.HoveredOK_Bag, Vector2i.ZERO, 0)
 			return
@@ -124,7 +138,7 @@ static func previewItem(subject: Receiver, item):
 				subject.tilemap.set_cell(0, Vector2i(cell), subject.Tile.HoveredFail_Bag, Vector2i.ZERO, 0)
 
 	else:
-		if subject.canAddItem(item):
+		if can_place:
 			for cell in cells:
 				subject.tilemap.set_cell(0, Vector2i(cell), subject.Tile.HoveredOK, Vector2i.ZERO, 0)
 			return
@@ -512,8 +526,8 @@ static func getMultiSelectItems(subject: Receiver):
 
 		if Game.inventoryEditMode == Game.InventoryEditMode.Default:
 			totalSelection.append_array(subject.multiSelectMainItem.getItemsInside())
-			for bag in subject.multiSelectSubItems:
-				totalSelection.append_array(bag.getItemsInside())
+			for item in subject.multiSelectSubItems:
+				if item.isBag(): totalSelection.append_array(item.getItemsInside())
 
 		totalSelection = Util.filterDuplicates(totalSelection)
 		return totalSelection
@@ -561,7 +575,11 @@ static func pve_nav_ready(subject: Receiver) -> bool:
 
 static func pve_selected_item(subject: Receiver):
 	if subject.pve_zone == "shop": return Game.shopSceneNode.slots[clampi(subject.pve_slot, 0, 4)].item
-	if subject.pve_zone == "storage": return Game.STORAGEBOX.items[subject.pve_slot] if subject.pve_slot < Game.STORAGEBOX.items.size() else null
+	if subject.pve_zone == "storage":
+		var slots: Dictionary = Expedition.flow.placement.storage_positions(Expedition.flow.run.build)
+		for stored in Game.STORAGEBOX.items:
+			if slots.get(str(stored.get_meta("pve_uid", "")), -1) == subject.pve_slot: return stored
+		return null
 	var item = subject.filledCells.get(Vector2(subject.pve_cursor))
 	return item if is_instance_valid(item) else subject.bagCells.get(Vector2(subject.pve_cursor))
 

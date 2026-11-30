@@ -14,12 +14,13 @@ static func getStorageRect(subject: Receiver):
 	if Expedition.enabled: return Rect2(subject.global_position + Vector2(-218, 8), Vector2(436, 154))
 	return Rect2(subject.box.global_position - subject.shape.size * 0.5, subject.shape.size)
 
-static func isHovered(subject: Receiver):
+static func isHovered(subject: Receiver, pointer: Vector2):
 	if Expedition.enabled and subject.has_meta("art_storage_slots"):
 		if not is_instance_valid(Game.draggedItem):return false
 		var capacity=int(Expedition.flow.run.get("build",{}).get("storage_capacity",2))
+		var target: Vector2 = Game.draggedItem.global_position if pointer == Vector2.INF else pointer
 		for index in capacity:
-			if subject.pve_slot_rect(index).has_point(Game.draggedItem.global_position):return true
+			if subject.pve_slot_rect(index).has_point(target):return true
 		return false
 	if Expedition.enabled: return Game.draggedItem != null and subject.getStorageRect().has_point(Game.draggedItem.global_position)
 	var pos = Game.draggedItem.global_position

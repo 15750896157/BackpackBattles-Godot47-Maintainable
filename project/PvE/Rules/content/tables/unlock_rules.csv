@@ -11,3 +11,11 @@ unlock_challenge_2,difficulty,challenge_2,run_clear,difficulty:challenge_1,true
 unlock_challenge_3,difficulty,challenge_3,run_clear,difficulty:challenge_2,true
 unlock_challenge_4,difficulty,challenge_4,run_clear,difficulty:challenge_3,true
 unlock_challenge_5,difficulty,challenge_5,run_clear,difficulty:challenge_4,true
+unlock_gunslinger,character,gunslinger,default,,true
+unlock_adventurer,character,adventurer,default,,true
+unlock_flame_boxer,character,flame_boxer,default,,true
+unlock_engineer,character,engineer,default,,true
+unlock_gunslinger_starter,loadout,gunslinger_starter,default,,true
+unlock_adventurer_starter,loadout,adventurer_starter,default,,true
+unlock_flame_boxer_starter,loadout,flame_boxer_starter,default,,true
+unlock_engineer_starter,loadout,engineer_starter,default,,true

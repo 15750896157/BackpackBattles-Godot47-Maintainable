@@ -1,10 +1,10 @@
 {
-	"_readme": "职业注册表（Class Registry）。启用一个职业 = 把它的 enabled 改为 true，再跑一次 verify-project.cmd 验收。enum_index 是存档里的职业序号，绝对不能改（改了会毁掉老存档）。disabled 职业的资源一律不删，留作后续更新储备。注意：Mage/Adventurer/Engineer 三个职业原版就没有角色资源文件（.tres），启用前需先补做资源放到 tres_path 指向的位置。",
+	"_readme": "职业注册表（Class Registry）。启用一个职业 = 把它的 enabled 改为 true，再跑一次 verify-project.cmd 验收。enum_index 是存档里的职业序号，绝对不能改（改了会毁掉老存档）。disabled 职业的资源一律不删，留作后续更新储备。Mage 是既有兼容槽名，远征对玩家显示为枪手&刺客；Reaper 继续对应调律师。",
 	"classes": [
 		{
 			"key": "Ranger",
 			"display_name": "射手",
-			"enabled": false,
+			"enabled": true,
 			"tres_path": "res://Art/CharacterClasses/Ranger/Ranger.tres",
 			"enum_index": 0,
 			"art_key": "archer"
@@ -27,35 +27,35 @@
 		},
 		{
 			"key": "Pyromancer",
-			"display_name": "火法师",
-			"enabled": false,
+			"display_name": "火焰拳击手",
+			"enabled": true,
 			"tres_path": "res://Art/CharacterClasses/Pyromancer/Pyromancer.tres",
 			"enum_index": 3,
-			"art_key": ""
+			"art_key": "flame_boxer"
 		},
 		{
 			"key": "Mage",
-			"display_name": "法师",
-			"enabled": false,
+			"display_name": "枪手&刺客",
+			"enabled": true,
 			"tres_path": "res://Art/CharacterClasses/Mage/Mage.tres",
 			"enum_index": 4,
-			"art_key": ""
+			"art_key": "gunslinger"
 		},
 		{
 			"key": "Adventurer",
 			"display_name": "冒险家",
-			"enabled": false,
+			"enabled": true,
 			"tres_path": "res://Art/CharacterClasses/Adventurer/Adventurer.tres",
 			"enum_index": 5,
-			"art_key": ""
+			"art_key": "adventurer"
 		},
 		{
 			"key": "Engineer",
 			"display_name": "工程师",
-			"enabled": false,
+			"enabled": true,
 			"tres_path": "res://Art/CharacterClasses/Engineer/Engineer.tres",
 			"enum_index": 6,
-			"art_key": ""
+			"art_key": "engineer"
 		},
 		{
 			"key": "NotUnlocked",

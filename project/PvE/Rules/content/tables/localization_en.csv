@@ -121,7 +121,7 @@ item.stamina_flask.name,Stamina Flask
 item.stamina_flask.desc,Every 5.0s: gain 3 stamina.
 item.travel_ration.name,Trail Ration
 item.travel_ration.desc,Every 7.0s: heal 4.
-item.bandage_roll.name,Bandage Roll
+item.bandage_roll.name,Medicinal Herb
 item.bandage_roll.desc,Every 6.0s: heal 3.
 item.cleansing_salt.name,Cleansing Salt
 item.cleansing_salt.desc,Every 8.0s: remove 3 negative stacks.
@@ -459,9 +459,9 @@ challenge.challenge_rule_4.desc,Elites from Act 2 onward gain one additional dis
 challenge.challenge_rule_5.name,Final Pressure
 challenge.challenge_rule_5.desc,Interest cap is reduced by 1 and boss phase two starts 5% earlier.
 tutorial.tutorial_01_pickup.title,Pick Up an Item
-tutorial.tutorial_01_pickup.body,Pick up an item from the shop or backpack.
+tutorial.tutorial_01_pickup.body,"Pick up an item. Lit cells hold items; cover dark cells with a bag first."
 tutorial.tutorial_02_rotate.title,Rotate the Item
-tutorial.tutorial_02_rotate.body,Rotate the item to fit the backpack shape.
+tutorial.tutorial_02_rotate.body,Pick up an item and use the arrows below to rotate it.
 tutorial.tutorial_03_place.title,Place the Item
 tutorial.tutorial_03_place.body,Place the item entirely inside valid cells.
 tutorial.tutorial_04_invalid.title,Inspect Invalid Placement
@@ -469,9 +469,9 @@ tutorial.tutorial_04_invalid.body,Inspect the out-of-bounds or overlap warning.
 tutorial.tutorial_05_buy.title,Confirm Purchase
 tutorial.tutorial_05_buy.body,Confirm the purchase and observe the gold change.
 tutorial.tutorial_06_info.title,Inspect Details
-tutorial.tutorial_06_info.body,"Open item details to inspect triggers, area, and tags."
+tutorial.tutorial_06_info.body,Hover over an item until its details appear.
 tutorial.tutorial_07_enemy.title,Preview the Enemy
-tutorial.tutorial_07_enemy.body,"Inspect the enemy build, threat tags, and weaknesses."
+tutorial.tutorial_07_enemy.body,Press Tab to inspect the enemy and close the panel to continue.
 tutorial.tutorial_08_combat.title,Watch an Activation
 tutorial.tutorial_08_combat.body,"Watch cooldown, stamina, and one complete resolution."
 tutorial.tutorial_09_result.title,Review Statistics
@@ -1124,3 +1124,527 @@ bag.bag_scholar_bag.desc,Provides 6 cells; restore 5 stamina at combat start.
 bag.bag_of_giving.desc,Provides 6 cells; the shop offers items of all classes.
 tag.hold.name,On hold
 tag.hold.desc,Class not released yet; excluded from shop and reward pools.
+character.gunslinger.name,Gunslinger & Assassin
+character.gunslinger.desc,"Follow a ranged hit with a blade
+First combo deals extra damage"
+character.adventurer.name,Adventurer
+character.adventurer.desc,"Swordplay and recovery
+First healing item restores extra health"
+character.flame_boxer.name,Flame Boxer
+character.flame_boxer.desc,"Gauntlets and burn
+First three glove hits inflict burn"
+character.engineer.name,Engineer
+character.engineer.desc,"Tools and devices
+An installed watch grants opening armor"
+loadout.gunslinger_starter.name,Ambush Combo
+loadout.adventurer_starter.name,Travel Supplies
+loadout.flame_boxer_starter.name,Flame Strikes
+loadout.engineer_starter.name,Device Startup
+item.expedition_snow_sentinel.name,Snow Watch
+item.expedition_snow_sentinel.desc,Gain 7 armor at battle start.
+item.expedition_snow_trail_marker.name,Snowtrail Beacon
+item.expedition_snow_trail_marker.desc,Heal 3 at battle start if health is below 75%.
+item.expedition_supply_ledger.name,Supply Ledger
+item.expedition_supply_ledger.desc,"Earn 1 gold at battle start, paid out after battle."
+item.expedition_ember_sign.name,Ember Signal
+item.expedition_ember_sign.desc,Gain 2 Heat at battle start.
+item.expedition_pinecliff_scout.name,Pinecliff Scout
+item.expedition_pinecliff_scout.desc,Gain 2 Evasion at battle start.
+item.expedition_trail_kitchen.name,Trail Kitchen
+item.expedition_trail_kitchen.desc,Heal 6 at battle start if health is below 75%.
+item.expedition_redseal_tonic.name,Redseal Tonic
+item.expedition_redseal_tonic.desc,Gain 2 Fortified at battle start.
+item.expedition_banked_fire.name,Banked Fire
+item.expedition_banked_fire.desc,Gain 4 Heat at battle start.
+item.expedition_wayfarer_cup.name,Wayfarer Cup
+item.expedition_wayfarer_cup.desc,Gain 2 Regeneration at battle start.
+item.expedition_hand_crank.name,Hand-Crank Box
+item.expedition_hand_crank.desc,Gain 2 Haste at battle start.
+item.expedition_bramble_snare.name,Bramble Loop
+item.expedition_bramble_snare.desc,Gain 3 Thorns at battle start.
+item.expedition_trail_lookout.name,Trail Lookout
+item.expedition_trail_lookout.desc,Gain 2 Resistance at battle start.
+item.expedition_camp_spade.name,Trail Spade
+item.expedition_camp_spade.desc,Deal 8 physical damage every 4.4 seconds. Costs 1 stamina.
+item.expedition_trail_torch.name,Trail Torch
+item.expedition_trail_torch.desc,Deal 4 physical damage every 2.6 seconds. Costs 1 stamina.
+item.expedition_orangeglass_knife.name,Amberglass Knife
+item.expedition_orangeglass_knife.desc,Deal 5 physical damage every 2.5 seconds. Costs 1 stamina.
+item.expedition_outpost_lance.name,Outpost Lance
+item.expedition_outpost_lance.desc,Deal 10 physical damage every 4.2 seconds. Costs 1 stamina.
+item.expedition_pinepoint_javelin.name,Pinepoint Javelin
+item.expedition_pinepoint_javelin.desc,Deal 8 physical damage every 3.8 seconds. Costs 1 stamina.
+item.expedition_sawback_blade.name,Sawback Blade
+item.expedition_sawback_blade.desc,Deal 12 physical damage every 4.4 seconds. Costs 1 stamina.
+item.expedition_nightquartz_edge.name,Nightquartz Edge
+item.expedition_nightquartz_edge.desc,Deal 11 physical damage every 4.8 seconds. Costs 1 stamina.
+item.expedition_crescent_reaper.name,Crescent Hook
+item.expedition_crescent_reaper.desc,Deal 14 physical damage every 5.1 seconds. Costs 1 stamina.
+item.expedition_kilnblade.name,Kilnblade
+item.expedition_kilnblade.desc,Deal 12 physical damage every 4.3 seconds. Costs 1 stamina.
+item.expedition_iceglass_saber.name,Iceglass Saber
+item.expedition_iceglass_saber.desc,Deal 9 physical damage every 3.7 seconds. Costs 1 stamina.
+item.expedition_beacon_staff.name,Beacon Staff
+item.expedition_beacon_staff.desc,Deal 15 physical damage every 5.1 seconds. Costs 1 stamina.
+item.expedition_greenstone_lance.name,Greenstone Lance
+item.expedition_greenstone_lance.desc,Deal 13 physical damage every 4.1 seconds. Costs 1 stamina.
+item.expedition_signal_pike.name,Signal Pike
+item.expedition_signal_pike.desc,Deal 18 physical damage every 5 seconds. Costs 2 stamina.
+item.expedition_ridge_shield.name,Pass Shield
+item.expedition_ridge_shield.desc,Gain 8 armor at battle start.
+item.expedition_frostglass_guard.name,Frostglass Guard
+item.expedition_frostglass_guard.desc,Gain 4 Fortified at battle start.
+item.expedition_keel_guard.name,Keel Guard
+item.expedition_keel_guard.desc,Gain 4 Resistance at battle start.
+item.expedition_grove_badge.name,Grovegate Shield
+item.expedition_grove_badge.desc,Gain 4 Thorns at battle start.
+item.expedition_river_plate.name,Clearwater Plate
+item.expedition_river_plate.desc,Gain 13 armor at battle start.
+item.expedition_field_coat.name,Field Coat
+item.expedition_field_coat.desc,Gain 3 Resistance at battle start.
+item.expedition_dawnsteel_vest.name,Dawnsteel Vest
+item.expedition_dawnsteel_vest.desc,Gain 5 Heat at battle start.
+item.expedition_moonlace_mail.name,Moonlace Mail
+item.expedition_moonlace_mail.desc,Gain 5 Fortified at battle start.
+item.expedition_evening_mantle.name,Evening Mantle
+item.expedition_evening_mantle.desc,Gain 4 Evasion at battle start.
+item.expedition_fogward_plate.name,Fogward Plate
+item.expedition_fogward_plate.desc,Gain 18 armor at battle start.
+item.expedition_sunforge_mail.name,Sunforge Mail
+item.expedition_sunforge_mail.desc,Gain 4 Regeneration at battle start.
+item.expedition_lightstep_cloak.name,Lightstep Cloak
+item.expedition_lightstep_cloak.desc,Gain 3 Evasion at battle start.
+item.expedition_wayfinder_hat.name,Wayfinder Hat
+item.expedition_wayfinder_hat.desc,Gain 3 Haste at battle start.
+item.expedition_thornweave_hood.name,Thornweave Hood
+item.expedition_thornweave_hood.desc,Gain 2 Thorns at battle start.
+item.expedition_frontier_helm.name,Outpost Helmet
+item.expedition_frontier_helm.desc,Gain 6 armor at battle start.
+item.expedition_bluestone_helm.name,Blue Stud Helmet
+item.expedition_bluestone_helm.desc,Gain 3 Fortified at battle start.
+item.expedition_drifter_hat.name,Trailblazer Hat
+item.expedition_drifter_hat.desc,Gain 2 Luck at battle start.
+item.expedition_ropework_gloves.name,Ropework Gloves
+item.expedition_ropework_gloves.desc,Gain 2 Resistance at battle start.
+item.expedition_fitters_gloves.name,Fitter Gloves
+item.expedition_fitters_gloves.desc,Gain 3 Haste at battle start.
+item.expedition_reedcut_blade.name,Reedcut Blade
+item.expedition_reedcut_blade.desc,Deal 6 physical damage every 3.2 seconds. Costs 1 stamina.
+item.expedition_sentrys_sword.name,Sentry Blade
+item.expedition_sentrys_sword.desc,Deal 11 physical damage every 4.1 seconds. Costs 1 stamina.
+item.expedition_twilight_shard.name,Twilight Shard
+item.expedition_twilight_shard.desc,Deal 13 physical damage every 4.7 seconds. Costs 2 stamina.
+item.expedition_silverpoint.name,Silverpoint Lance
+item.expedition_silverpoint.desc,Deal 11 physical damage every 3.9 seconds. Costs 1 stamina.
+item.expedition_prismblade.name,Prismblade
+item.expedition_prismblade.desc,Deal 16 physical damage every 4.8 seconds. Costs 2 stamina.
+item.expedition_blackstone_fang.name,Blackstone Fang
+item.expedition_blackstone_fang.desc,Deal 10 physical damage every 3.3 seconds. Costs 1 stamina.
+item.expedition_supply_sabre.name,Convoy Sabre
+item.expedition_supply_sabre.desc,Deal 7 physical damage every 3.4 seconds. Costs 1 stamina.
+item.expedition_meltglass_knife.name,Meltglass Knife
+item.expedition_meltglass_knife.desc,Deal 9 physical damage every 2.9 seconds. Costs 1 stamina.
+item.expedition_overhang_scythe.name,Overhang Scythe
+item.expedition_overhang_scythe.desc,Deal 15 physical damage every 4.9 seconds. Costs 2 stamina.
+item.expedition_evening_guard.name,Duskguard Sword
+item.expedition_evening_guard.desc,Deal 14 physical damage every 4.6 seconds. Costs 2 stamina.
+item.expedition_birchbow.name,Birch Practice Bow
+item.expedition_birchbow.desc,Deal 6 physical damage every 3.1 seconds. Costs 1 stamina.
+item.expedition_stormwood_bow.name,Stormwood Bow
+item.expedition_stormwood_bow.desc,Deal 10 physical damage every 3.6 seconds. Costs 1 stamina.
+item.expedition_riverlight_wand.name,Riverlight Wand
+item.expedition_riverlight_wand.desc,Deal 8 physical damage every 3.8 seconds. Costs 1 stamina.
+item.expedition_west_gate_bow.name,Westwatch Bow
+item.expedition_west_gate_bow.desc,Deal 12 physical damage every 4 seconds. Costs 1 stamina.
+item.expedition_harvest_hook.name,Brush Hook
+item.expedition_harvest_hook.desc,Deal 9 physical damage every 4 seconds. Costs 1 stamina.
+item.expedition_hedge_bow.name,Hedgebow
+item.expedition_hedge_bow.desc,Deal 13 physical damage every 4.3 seconds. Costs 2 stamina.
+item.expedition_fairwind_bow.name,Fairwind Bow
+item.expedition_fairwind_bow.desc,Deal 14 physical damage every 4.6 seconds. Costs 2 stamina.
+item.expedition_pinewarden_bow.name,Pinewarden Bow
+item.expedition_pinewarden_bow.desc,Deal 17 physical damage every 5.3 seconds. Costs 2 stamina.
+item.expedition_pinkstone_rod.name,Dawnstone Rod
+item.expedition_pinkstone_rod.desc,Deal 7 physical damage every 3.5 seconds. Costs 1 stamina.
+item.expedition_night_glass_rod.name,Nightglass Rod
+item.expedition_night_glass_rod.desc,Deal 10 physical damage every 4.4 seconds. Costs 1 stamina.
+item.expedition_turning_wind_staff.name,Turning Wind Staff
+item.expedition_turning_wind_staff.desc,Deal 11 physical damage every 4.1 seconds. Costs 1 stamina.
+item.expedition_winch_launcher.name,Winch Launcher
+item.expedition_winch_launcher.desc,Deal 18 physical damage every 5.2 seconds. Costs 2 stamina.
+item.expedition_towpath_boot.name,Towpath Boot
+item.expedition_towpath_boot.desc,Gain 2 Resistance at battle start.
+item.expedition_scaled_tread.name,Scale Tread
+item.expedition_scaled_tread.desc,Gain 4 Fortified at battle start.
+item.expedition_spark_pocket.name,Pocket Ember
+item.expedition_spark_pocket.desc,Gain 2 Heat at battle start.
+item.expedition_shell_talisman.name,Shell Talisman
+item.expedition_shell_talisman.desc,Gain 3 armor at battle start.
+item.expedition_jade_leaf_charm.name,Jadeleaf Charm
+item.expedition_jade_leaf_charm.desc,Gain 1 Regeneration at battle start.
+item.expedition_dock_anchor.name,Harbor Stamp
+item.expedition_dock_anchor.desc,Gain 3 Resistance at battle start.
+item.expedition_grove_seal.name,Grove Seal
+item.expedition_grove_seal.desc,Gain 3 Regeneration at battle start.
+item.expedition_waymark_medal.name,Waymark Medal
+item.expedition_waymark_medal.desc,Gain 1 Luck at battle start.
+item.expedition_insulator.name,Insulator Core
+item.expedition_insulator.desc,Gain 3 Haste at battle start.
+item.expedition_stone_bead_cord.name,Waystone Cord
+item.expedition_stone_bead_cord.desc,Gain 2 Fortified at battle start.
+item.expedition_whirlpool_orb.name,Whirlpool Orb
+item.expedition_whirlpool_orb.desc,Gain 4 Evasion at battle start.
+item.expedition_reinforced_panel.name,Riveted Panel
+item.expedition_reinforced_panel.desc,Gain 10 armor at battle start.
+item.expedition_twin_socket_device.name,Twin-core Meter
+item.expedition_twin_socket_device.desc,Gain 4 Haste at battle start.
+item.expedition_sealed_toolchest.name,Blueseal Toolchest
+item.expedition_sealed_toolchest.desc,Gain 16 armor at battle start.
+item.expedition_camp_spinner.name,Camp Spinner
+item.expedition_camp_spinner.desc,Gain 2 Haste at battle start.
+item.expedition_blueglint_shard.name,Blueglint Shard
+item.expedition_blueglint_shard.desc,Gain 3 Fortified at battle start.
+item.expedition_braided_spike.name,Coiled Barbs
+item.expedition_braided_spike.desc,Gain 3 Thorns at battle start.
+item.expedition_evening_wreath.name,Evening Wreath
+item.expedition_evening_wreath.desc,Gain 2 Regeneration at battle start.
+item.expedition_orchid_setting.name,Orchid Setting
+item.expedition_orchid_setting.desc,Gain 3 Luck at battle start.
+item.expedition_watch_horn.name,Watch Horn
+item.expedition_watch_horn.desc,Gain 5 Haste at battle start.
+item.expedition_covered_lamp.name,Curved Oilcan
+item.expedition_covered_lamp.desc,Gain 4 Heat at battle start.
+item.expedition_track_clamp.name,Trail Clamp
+item.expedition_track_clamp.desc,Gain 5 Thorns at battle start.
+item.expedition_blue_measuring_ring.name,Blue Gauge Ring
+item.expedition_blue_measuring_ring.desc,Gain 2 Evasion at battle start.
+item.expedition_nightway_lantern.name,Nightway Lantern
+item.expedition_nightway_lantern.desc,Gain 4 Resistance at battle start.
+item.expedition_saltroot_bundle.name,Pungent Root
+item.expedition_saltroot_bundle.desc,Gain 1 Resistance at battle start.
+item.expedition_dusklake_berry.name,Dusklake Berry
+item.expedition_dusklake_berry.desc,Gain 1 Evasion at battle start.
+item.expedition_coalskin_pepper.name,Coalskin Pepper
+item.expedition_coalskin_pepper.desc,Gain 4 Heat at battle start.
+item.expedition_caravan_root.name,Caravan Root
+item.expedition_caravan_root.desc,Heal 5 at battle start if health is below 75%.
+item.expedition_green_crumb.name,Green Floret
+item.expedition_green_crumb.desc,Gain 4 Regeneration at battle start.
+item.expedition_frostslice.name,Frostslice
+item.expedition_frostslice.desc,Gain 3 Fortified at battle start.
+item.expedition_trail_toast.name,Trail Toast
+item.expedition_trail_toast.desc,Heal 4 at battle start if health is below 75%.
+item.expedition_crownfruit.name,Crownleaf Fruit
+item.expedition_crownfruit.desc,Gain 5 Regeneration at battle start.
+item.expedition_yellowcurd.name,Yellowstone Curd
+item.expedition_yellowcurd.desc,Gain 3 Resistance at battle start.
+item.expedition_dawn_sweet.name,Morning Frost Cake
+item.expedition_dawn_sweet.desc,Heal 9 at battle start if health is below 75%.
+item.expedition_lamplight_cap.name,Lamplight Cap
+item.expedition_lamplight_cap.desc,Gain 4 Luck at battle start.
+item.expedition_quarry_sprout.name,Quarry Sprout
+item.expedition_quarry_sprout.desc,Gain 12 armor at battle start.
+item.expedition_bluestone_elixir.name,Bluestone Infusion
+item.expedition_bluestone_elixir.desc,Gain 3 Fortified at battle start.
+item.expedition_clearstream_mix.name,Clearstream Tonic
+item.expedition_clearstream_mix.desc,Heal 3 at battle start if health is below 75%.
+item.expedition_stillwater_draft.name,Stillwater Draught
+item.expedition_stillwater_draft.desc,Gain 2 Resistance at battle start.
+item.expedition_red_sun_extract.name,Red Sun Extract
+item.expedition_red_sun_extract.desc,Gain 5 Heat at battle start.
+item.expedition_violet_drops.name,Violet Drops
+item.expedition_violet_drops.desc,Gain 4 Luck at battle start.
+item.expedition_honey_reserve.name,Honey Reserve
+item.expedition_honey_reserve.desc,Heal 8 at battle start if health is below 75%.
+item.expedition_prism_tea.name,Prism Tea
+item.expedition_prism_tea.desc,Gain 4 Evasion at battle start.
+item.expedition_flashwater.name,Flashwater
+item.expedition_flashwater.desc,Gain 5 Haste at battle start.
+item.expedition_red_vein.name,Redvein Crystal
+item.expedition_red_vein.desc,Gain 3 Fortified at battle start.
+item.expedition_scree_sapphire.name,Scree Sapphire
+item.expedition_scree_sapphire.desc,Gain 1 Resistance at battle start.
+item.expedition_sunfleck_group.name,Sunfleck Stones
+item.expedition_sunfleck_group.desc,Gain 3 Heat at battle start.
+item.expedition_greenfront.name,Mossridge Stone
+item.expedition_greenfront.desc,Gain 2 Regeneration at battle start.
+item.expedition_storm_amethyst.name,Storm Amethyst
+item.expedition_storm_amethyst.desc,Gain 4 Haste at battle start.
+item.expedition_quiet_coal.name,Quiet Coal
+item.expedition_quiet_coal.desc,Gain 2 Heat at battle start.
+item.expedition_redpoint_pin.name,Redpoint Pin
+item.expedition_redpoint_pin.desc,Gain 1 Fortified at battle start.
+item.expedition_blue_slab.name,Blue Ice Slab
+item.expedition_blue_slab.desc,Gain 8 armor at battle start.
+item.expedition_amber_nodule.name,Ambersand Nodule
+item.expedition_amber_nodule.desc,Gain 2 Heat at battle start.
+item.expedition_moss_cluster.name,Deep Moss Cluster
+item.expedition_moss_cluster.desc,Gain 3 Resistance at battle start.
+item.expedition_violet_grit.name,Violet Grit
+item.expedition_violet_grit.desc,Gain 1 Luck at battle start.
+item.expedition_sunset_ruby.name,Sunset Ruby
+item.expedition_sunset_ruby.desc,Gain 4 Fortified at battle start.
+item.expedition_saffron_cut.name,Saffron Facet
+item.expedition_saffron_cut.desc,Gain 2 Haste at battle start.
+item.expedition_green_crown_cut.name,Greencrown Cut
+item.expedition_green_crown_cut.desc,Gain 5 Regeneration at battle start.
+item.expedition_violet_spire.name,Violet Spire
+item.expedition_violet_spire.desc,Gain 3 Luck at battle start.
+item.expedition_twilight_cluster.name,Twilight Cluster
+item.expedition_twilight_cluster.desc,Gain 5 Evasion at battle start.
+item.expedition_cherry_bead.name,Cherry Bead
+item.expedition_cherry_bead.desc,Gain 1 Thorns at battle start.
+item.expedition_ocean_lens.name,Ocean Lens
+item.expedition_ocean_lens.desc,Gain 14 armor at battle start.
+item.expedition_sunwheel_lens.name,Sunwheel Lens
+item.expedition_sunwheel_lens.desc,Gain 6 Heat at battle start.
+item.expedition_pine_lens.name,Pineheart Lens
+item.expedition_pine_lens.desc,Gain 6 Resistance at battle start.
+item.expedition_violet_eye.name,Violet Eye
+item.expedition_violet_eye.desc,Gain 3 Evasion at battle start.
+item.expedition_poppy_bead.name,Poppy Crystal
+item.expedition_poppy_bead.desc,Gain 2 Fortified at battle start.
+item.expedition_pool_disc.name,Pool Disc
+item.expedition_pool_disc.desc,Gain 6 Fortified at battle start.
+item.expedition_aurora_cut.name,Aurora Cut
+item.expedition_aurora_cut.desc,Gain 5 Luck at battle start.
+item.expedition_deepgrove_plate.name,Deepgrove Plate
+item.expedition_deepgrove_plate.desc,Gain 4 Regeneration at battle start.
+bag.expedition_station_case.name,Waystation Case
+bag.expedition_station_case.desc,Provides 4 basic storage cells.
+bag.expedition_belt_purse.name,Belt Pouch
+bag.expedition_belt_purse.desc,Provides 2 basic storage cells.
+bag.expedition_canvas_tube.name,Canvas Tube
+bag.expedition_canvas_tube.desc,Provides 2 basic storage cells.
+bag.expedition_frame_pack.name,Frame Pack
+bag.expedition_frame_pack.desc,Provides 6 basic storage cells.
+bag.expedition_drawcord_pouch.name,Drawcord Pack
+bag.expedition_drawcord_pouch.desc,Provides 4 basic storage cells.
+bag.expedition_beam_roll.name,Beam Tool Pack
+bag.expedition_beam_roll.desc,Provides 6 basic storage cells.
+item.expedition_blue_stove_flame.name,Blue Stove Flame
+item.expedition_blue_stove_flame.desc,Gain 3 Heat at battle start.
+item.expedition_nest_plait.name,Nest Plait
+item.expedition_nest_plait.desc,Gain 2 Regeneration at battle start.
+item.expedition_leafward_badge.name,Leafward Pin
+item.expedition_leafward_badge.desc,Gain 5 armor at battle start.
+item.expedition_bone_checkpoint.name,Bone Marker
+item.expedition_bone_checkpoint.desc,Gain 2 Fortified at battle start.
+item.expedition_kiln_coin.name,Kiln Medallion
+item.expedition_kiln_coin.desc,Gain 4 Heat at battle start.
+item.expedition_little_sundial.name,Pocket Dial
+item.expedition_little_sundial.desc,Gain 2 Haste at battle start.
+item.expedition_violet_escapement.name,Violet Escapement
+item.expedition_violet_escapement.desc,Gain 4 Haste at battle start.
+item.expedition_northstar_coin.name,Northstar Medallion
+item.expedition_northstar_coin.desc,Gain 3 Luck at battle start.
+item.expedition_wind_scales.name,Wind Balance
+item.expedition_wind_scales.desc,Gain 3 Evasion at battle start.
+item.expedition_trail_lute.name,Trail Lute
+item.expedition_trail_lute.desc,Gain 3 Regeneration at battle start.
+item.expedition_traveler_mosaic.name,Traveler Mosaic
+item.expedition_traveler_mosaic.desc,Gain 4 Fortified at battle start.
+item.expedition_braided_placard.name,Braided Token
+item.expedition_braided_placard.desc,Gain 3 Resistance at battle start.
+item.expedition_iron_plunger.name,Iron Plunger
+item.expedition_iron_plunger.desc,Gain 11 armor at battle start.
+item.expedition_ice_measure.name,Ice Gauge
+item.expedition_ice_measure.desc,Gain 5 Fortified at battle start.
+item.expedition_stacked_ingots.name,Stacked Ingots
+item.expedition_stacked_ingots.desc,Gain 15 armor at battle start.
+item.expedition_sun_cube.name,Sun Cube
+item.expedition_sun_cube.desc,Gain 2 Heat at battle start.
+item.expedition_caravan_fox_badge.name,Convoy Fox Pin
+item.expedition_caravan_fox_badge.desc,Gain 1 Evasion at battle start.
+item.expedition_feather_ice.name,Ice Split Feather
+item.expedition_feather_ice.desc,Gain 3 Evasion at battle start.
+item.expedition_forge_wheel.name,Forge Cog
+item.expedition_forge_wheel.desc,Gain 5 Haste at battle start.
+item.expedition_trail_paving.name,Waystation Tile
+item.expedition_trail_paving.desc,Gain 9 armor at battle start.
+item.expedition_storm_tile.name,Stormcarved Tile
+item.expedition_storm_tile.desc,Gain 3 Haste at battle start.
+item.expedition_bone_stone.name,Bone Guardstone
+item.expedition_bone_stone.desc,Gain 3 Resistance at battle start.
+item.expedition_sunstamp_scroll.name,Sunseal Note
+item.expedition_sunstamp_scroll.desc,Gain 3 Heat at battle start.
+item.expedition_dried_berry_loop.name,Dried Berry Loop
+item.expedition_dried_berry_loop.desc,Gain 3 Regeneration at battle start.
+item.expedition_bluepetal_bloom.name,Bluepetal Bloom
+item.expedition_bluepetal_bloom.desc,Heal 6 at battle start if health is below 75%.
+item.expedition_nightgarden_flower.name,Nightgarden Blossom
+item.expedition_nightgarden_flower.desc,Gain 5 Resistance at battle start.
+item.expedition_violet_whorl.name,Violet Whorl
+item.expedition_violet_whorl.desc,Gain 5 Evasion at battle start.
+item.expedition_redcap_garden.name,Redcap Patch
+item.expedition_redcap_garden.desc,Heal 7 at battle start if health is below 75%.
+item.expedition_wayfarer_marks.name,Wayfare Pouch
+item.expedition_wayfarer_marks.desc,Gain 2 Luck at battle start.
+item.expedition_wildfire_badge.name,Wildfire Pin
+item.expedition_wildfire_badge.desc,Gain 5 Heat at battle start.
+item.expedition_pit_ember.name,Pit Ember
+item.expedition_pit_ember.desc,Gain 2 Heat at battle start.
+item.expedition_watch_cross_shield.name,Watchcross Shield
+item.expedition_watch_cross_shield.desc,Gain 16 armor at battle start.
+item.expedition_ironwing_crest.name,Ironwing Crest
+item.expedition_ironwing_crest.desc,Gain 6 Fortified at battle start.
+item.expedition_night_forge.name,Nightforge Stand
+item.expedition_night_forge.desc,Gain 6 Heat at battle start.
+item.expedition_wayfinding_lens.name,Bearing Lens
+item.expedition_wayfinding_lens.desc,Gain 5 Evasion at battle start.
+item.expedition_amaranth_setting.name,Amaranth Setting
+item.expedition_amaranth_setting.desc,Gain 5 Luck at battle start.
+item.expedition_sand_casing.name,Journey Glass
+item.expedition_sand_casing.desc,Gain 3 Haste at battle start.
+item.expedition_spark_meter.name,Spark Meter
+item.expedition_spark_meter.desc,Gain 4 Haste at battle start.
+bag.expedition_folding_pack.name,Folding Tool Pack
+bag.expedition_folding_pack.desc,Provides 6 basic storage cells.
+bag.expedition_sealed_case.name,Hexseal Case
+bag.expedition_sealed_case.desc,Provides 6 basic storage cells.
+bag.expedition_narrow_cover.name,Narrow Wooden Case
+bag.expedition_narrow_cover.desc,Provides 2 basic storage cells.
+bag.expedition_survey_frame.name,Survey Frame Pack
+bag.expedition_survey_frame.desc,Provides 6 basic storage cells.
+bag.expedition_rear_march_pack.name,Rearguard Pack
+bag.expedition_rear_march_pack.desc,Provides 6 basic storage cells.
+item.expedition_ember_lariat.name,Ember Lariat
+item.expedition_ember_lariat.desc,Deal 11 physical damage every 3.9 seconds. Costs 1 stamina.
+item.expedition_foundry_splitter.name,Foundry Splitter
+item.expedition_foundry_splitter.desc,Deal 15 physical damage every 5.2 seconds. Costs 2 stamina.
+item.expedition_ferry_rod.name,Ferry Rod
+item.expedition_ferry_rod.desc,Deal 8 physical damage every 4.1 seconds. Costs 1 stamina.
+item.expedition_lever_launch.name,Lever Launcher
+item.expedition_lever_launch.desc,Deal 17 physical damage every 5.2 seconds. Costs 2 stamina.
+item.expedition_quickspan_bow.name,Quickspan Bow
+item.expedition_quickspan_bow.desc,Deal 12 physical damage every 3.8 seconds. Costs 1 stamina.
+item.expedition_ditch_spade.name,Drainage Spade
+item.expedition_ditch_spade.desc,Deal 10 physical damage every 4.6 seconds. Costs 1 stamina.
+item.expedition_signal_needle.name,Signal Needle
+item.expedition_signal_needle.desc,Deal 7 physical damage every 3.1 seconds. Costs 1 stamina.
+item.expedition_rimeglass_blade.name,Rimeglass Blade
+item.expedition_rimeglass_blade.desc,Deal 18 physical damage every 5.2 seconds. Costs 2 stamina.
+item.expedition_ridge_hound.name,Ridge Hound
+item.expedition_ridge_hound.desc,Gain 3 Fortified at battle start.
+item.expedition_panel_guard.name,Panel Guard
+item.expedition_panel_guard.desc,Gain 16 armor at battle start.
+item.expedition_hazel_ranger.name,Hazel Ranger
+item.expedition_hazel_ranger.desc,Gain 3 Evasion at battle start.
+item.expedition_cinder_nestling.name,Cinder Nestling
+item.expedition_cinder_nestling.desc,Gain 4 Heat at battle start.
+item.expedition_coppercliff_flyer.name,Coppercliff Glider
+item.expedition_coppercliff_flyer.desc,Gain 5 Resistance at battle start.
+item.expedition_nightbridge_wyvern.name,Nightbridge Wyvern
+item.expedition_nightbridge_wyvern.desc,Gain 5 Evasion at battle start.
+item.expedition_fernling.name,Fernling
+item.expedition_fernling.desc,Gain 3 Regeneration at battle start.
+item.expedition_crystal_hatchling.name,Crystal Hatchling
+item.expedition_crystal_hatchling.desc,Gain 4 Luck at battle start.
+item.expedition_blueglacier_glider.name,Blueglacier Glider
+item.expedition_blueglacier_glider.desc,Gain 6 Fortified at battle start.
+item.expedition_quarry_helper.name,Quarry Helper
+item.expedition_quarry_helper.desc,Gain 13 armor at battle start.
+item.expedition_redwind_bird.name,Redwind Bird
+item.expedition_redwind_bird.desc,Gain 5 Haste at battle start.
+item.expedition_forgebeast.name,Forgebeast
+item.expedition_forgebeast.desc,Gain 21 armor at battle start.
+item.expedition_kitewing.name,Kitewing
+item.expedition_kitewing.desc,Gain 5 Haste at battle start.
+item.expedition_icefield_chock.name,Icefield Chock
+item.expedition_icefield_chock.desc,Gain 4 Fortified at battle start.
+item.expedition_molten_core.name,Molten Core
+item.expedition_molten_core.desc,Gain 5 Heat at battle start.
+item.expedition_rivercoil.name,Rivercoil
+item.expedition_rivercoil.desc,Gain 4 Resistance at battle start.
+item.expedition_spring_wisp.name,Spring Wisp
+item.expedition_spring_wisp.desc,Heal 7 at battle start if health is below 75%.
+item.expedition_thread_hare.name,Stitched Hare
+item.expedition_thread_hare.desc,Gain 2 Evasion at battle start.
+item.expedition_plush_keeper.name,Plush Keeper
+item.expedition_plush_keeper.desc,Gain 3 Resistance at battle start.
+item.expedition_wooden_marshal.name,Wooden Marshal
+item.expedition_wooden_marshal.desc,Gain 7 armor at battle start.
+item.expedition_carved_elkhorn.name,Carved Elk
+item.expedition_carved_elkhorn.desc,Gain 3 Regeneration at battle start.
+item.expedition_festoon_beast.name,Festoon Beast
+item.expedition_festoon_beast.desc,Gain 5 Luck at battle start.
+item.expedition_time_snail.name,Clockback Snail
+item.expedition_time_snail.desc,Gain 4 Fortified at battle start.
+item.expedition_violet_coal_wisp.name,Violet Coal Wisp
+item.expedition_violet_coal_wisp.desc,Gain 4 Heat at battle start.
+item.expedition_brightkindle.name,Brightkindle
+item.expedition_brightkindle.desc,Gain 3 Regeneration at battle start.
+item.expedition_skillet_breakfast.name,Skillet Breakfast
+item.expedition_skillet_breakfast.desc,Heal 7 at battle start if health is below 75%.
+item.expedition_brass_circlet.name,Brass Circlet
+item.expedition_brass_circlet.desc,Gain 4 Luck at battle start.
+item.expedition_bright_circlet.name,Bright Circlet
+item.expedition_bright_circlet.desc,Gain 5 Fortified at battle start.
+item.expedition_rediron_gauntlet.name,Rediron Gauntlet
+item.expedition_rediron_gauntlet.desc,Gain 5 Heat at battle start.
+item.expedition_spined_grips.name,Spined Grips
+item.expedition_spined_grips.desc,Gain 3 Thorns at battle start.
+item.expedition_trail_tokens.name,Trail Tokens
+item.expedition_trail_tokens.desc,Gain 3 Luck at battle start.
+item.expedition_cinder_medallion.name,Cinder Medallion
+item.expedition_cinder_medallion.desc,Gain 2 Heat at battle start.
+item.expedition_route_checkerboard.name,Route Checkerboard
+item.expedition_route_checkerboard.desc,Gain 5 Fortified at battle start.
+item.expedition_caravan_bank.name,Caravan Bank
+item.expedition_caravan_bank.desc,Gain 4 Luck at battle start.
+item.expedition_oldroad_penny.name,Oldroad Penny
+item.expedition_oldroad_penny.desc,Gain 1 Resistance at battle start.
+item.expedition_tide_map.name,Tide Map
+item.expedition_tide_map.desc,Gain 4 Evasion at battle start.
+item.expedition_violet_fob.name,Violet Fob
+item.expedition_violet_fob.desc,Gain 5 Regeneration at battle start.
+item.expedition_eventide_marble.name,Eventide Marble
+item.expedition_eventide_marble.desc,Gain 2 Haste at battle start.
+item.expedition_greenpath_leaf.name,Greenpath Leaf
+item.expedition_greenpath_leaf.desc,Gain 2 Regeneration at battle start.
+item.expedition_horned_mask.name,Horned Mask
+item.expedition_horned_mask.desc,Gain 4 Resistance at battle start.
+item.expedition_route_treasury.name,Route Treasury
+item.expedition_route_treasury.desc,Gain 5 Luck at battle start.
+item.expedition_brook_song_sprite.name,Brook Song
+item.expedition_brook_song_sprite.desc,Gain 4 Haste at battle start.
+item.expedition_bright_countermark.name,Bright Countermark
+item.expedition_bright_countermark.desc,Gain 3 Fortified at battle start.
+item.expedition_redwax_pass.name,Redwax Pass
+item.expedition_redwax_pass.desc,Heal 6 at battle start if health is below 75%.
+item.expedition_youthful_effigy.name,Leaping Effigy
+item.expedition_youthful_effigy.desc,Gain 2 Evasion at battle start.
+item.expedition_redheart_ember.name,Redheart Crystal
+item.expedition_redheart_ember.desc,Gain 4 Heat at battle start.
+item.expedition_ascent_diagram.name,Ascent Diagram
+item.expedition_ascent_diagram.desc,Gain 5 Haste at battle start.
+item.expedition_sealed_note.name,Folded Route Note
+item.expedition_sealed_note.desc,Gain 1 Luck at battle start.
+item.expedition_copperblue_knot.name,Copperblue Knot
+item.expedition_copperblue_knot.desc,Gain 5 Thorns at battle start.
+item.expedition_windstep_stamp.name,Windstep Stamp
+item.expedition_windstep_stamp.desc,Gain 2 Evasion at battle start.
+item.expedition_prism_token.name,Prism Token
+item.expedition_prism_token.desc,Gain 3 Resistance at battle start.
+item.expedition_walker_emblem.name,Walker Emblem
+item.expedition_walker_emblem.desc,Gain 8 armor at battle start.
+item.expedition_violet_keeper.name,Violet Ward
+item.expedition_violet_keeper.desc,Gain 5 Fortified at battle start.
+item.expedition_drill_insignia.name,Drill Insignia
+item.expedition_drill_insignia.desc,Gain 14 armor at battle start.
+item.expedition_crossed_edges_pin.name,Crossed Edges Pin
+item.expedition_crossed_edges_pin.desc,Gain 2 Haste at battle start.
+item.expedition_orbit_lens.name,Orbit Lens
+item.expedition_orbit_lens.desc,Gain 5 Evasion at battle start.
+item.expedition_fog_lens.name,Mistheart Disc
+item.expedition_fog_lens.desc,Gain 3 Fortified at battle start.
+item.expedition_goodroad_token.name,Goodroad Token
+item.expedition_goodroad_token.desc,Heal 5 at battle start if health is below 75%.
+item.expedition_pale_pledge.name,Pale Pledge
+item.expedition_pale_pledge.desc,Gain 2 Resistance at battle start.
+item.expedition_twin_current.name,Countercurrent Charm
+item.expedition_twin_current.desc,Gain 3 Haste at battle start.
+item.expedition_trail_jewel_crown.name,Trail Jewel Crown
+item.expedition_trail_jewel_crown.desc,Gain 5 Regeneration at battle start.
+item.expedition_wind_survey_case.name,Wind Survey Case
+item.expedition_wind_survey_case.desc,Gain 3 Evasion at battle start.

@@ -10,7 +10,7 @@ func _init(content = null):
 	placement = PlacementService.new(content)
 	generator = ShopGenerator.new(content)
 
-func buy(run: Dictionary, slot_index: int) -> Dictionary:
+func buy(run: Dictionary, slot_index: int, storage_slot: int = -1) -> Dictionary:
 	var slots = run.get("shop", {}).get("slots", [])
 	if slot_index < 0 or slot_index >= slots.size():
 		return _error("invalid_shop_slot", "找不到商品槽位。")
@@ -22,9 +22,9 @@ func buy(run: Dictionary, slot_index: int) -> Dictionary:
 		return _error("not_enough_gold", "金币不足。")
 	var candidate = run.duplicate(true)
 	var entry = make_entry(candidate, str(slot.definition_id), price)
-	var status = placement.auto_place(candidate.build, entry)
-	var stored = false
-	if not status.ok:
+	var status = placement.store(candidate.build, entry, storage_slot) if storage_slot >= 0 else placement.auto_place(candidate.build, entry)
+	var stored = storage_slot >= 0
+	if not status.ok and not stored:
 		status = placement.store(candidate.build, entry)
 		stored = status.ok
 	if not status.ok:
@@ -37,6 +37,13 @@ func buy(run: Dictionary, slot_index: int) -> Dictionary:
 	return {"ok": true, "error": "", "entry": placement.find(run.build, str(entry.uid)).entry, "stored": stored, "price": price, "gold": run.gold}
 
 func sell(run: Dictionary, uid: String) -> Dictionary:
+	var result := preview_sell(run, uid)
+	if result.ok:
+		_commit(run, result.candidate)
+		result.erase("candidate")
+	return result
+
+func preview_sell(run: Dictionary, uid: String) -> Dictionary:
 	var found = placement.find(run.get("build", {}), uid)
 	if found.is_empty():
 		return _error("missing_item", "找不到要出售的物品。")
@@ -50,8 +57,7 @@ func sell(run: Dictionary, uid: String) -> Dictionary:
 	var ratio = clampf(float(db.value("used_sell_ratio", 0.5)) + float(run.get("sell_ratio_bonus", 0.0)), 0.0, 1.0)
 	var price = int(entry.get("purchase_price", base)) if fresh else maxi(1, int(floor(base * ratio)))
 	candidate.gold = int(candidate.gold) + price
-	_commit(run, candidate)
-	return {"ok": true, "error": "", "gold": run.gold, "refund": fresh, "income": price, "price": price, "entry": entry}
+	return {"ok": true, "error": "", "gold": candidate.gold, "refund": fresh, "income": price, "price": price, "entry": entry, "candidate": candidate}
 
 func toggle_lock(run: Dictionary, slot_index: int) -> Dictionary:
 	var slots = run.get("shop", {}).get("slots", [])

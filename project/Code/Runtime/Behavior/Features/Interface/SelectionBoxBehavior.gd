@@ -14,6 +14,8 @@ static func startSelecting(subject: Receiver):
 static func findAndPickCloseItem(subject: Receiver, radius):
 
 	var closeItem = subject.findCloseItem(radius)
+	if closeItem != null and closeItem.isBag() and _right_click_items_only(subject):
+		return false
 	if closeItem != null and closeItem.isPickingPossible():
 		subject.end()
 
@@ -36,21 +38,20 @@ static func findCloseItem(subject: Receiver, radius):
 	return null
 
 static func canPickFromInventory(subject: Receiver, item) -> bool:
-	if subject.withoutBags:
-		return ( not item.isBag() and
-			item.ownerType == item.Owner.PlayerInventory and
-			item.canBeDraggedWithBag())
-	else:
-		return (item.isBag() and
-			item.ownerType == item.Owner.PlayerInventory and
-			item.canBeDraggedWithBag())
+	if item.ownerType != item.Owner.PlayerInventory or not item.canBeDraggedWithBag(): return false
+	if subject.withoutBags: return not item.isBag()
+	if Game.inventoryEditMode == Game.InventoryEditMode.BagLayer or not Expedition.active: return item.isBag()
+	return true
+
+static func _right_click_items_only(subject: Receiver) -> bool:
+	return Expedition.active and Game.inventoryEditMode == Game.InventoryEditMode.Default and not subject.startedWithLeftClick
 
 static func canPickFromStorage(subject: Receiver, item) -> bool:
 	if not item.visible: return false
 
 	if item.ownerType == item.Owner.PlayerStorageBox:
 		if item.isBag():
-			return Game.inventoryEditMode != Game.InventoryEditMode.ItemLayer
+			return Game.inventoryEditMode != Game.InventoryEditMode.ItemLayer and not _right_click_items_only(subject)
 		else:
 			return Game.inventoryEditMode != Game.InventoryEditMode.BagLayer
 
