@@ -117,7 +117,8 @@ func _build_layout() -> void:
 		search_box.add_theme_stylebox_override(state, box)
 	search_box.text_changed.connect(_on_query_changed)
 	root.add_child(search_box)
-	REF.button(root, "button", Rect2(796, 38, 100, 52), clear_inventory, "清空", 20)
+	REF.button(root, "button", Rect2(796, 38, 72, 52), clear_inventory, "清空", 20)
+	REF.button(root, "button", Rect2(876, 38, 72, 52), add_gold, "加金币", 20)
 
 	var colors := ["blue", "purple", "gold", "red", "green"]
 	tabs.clear()
@@ -332,6 +333,18 @@ func clear_inventory() -> void:
 	await Expedition.bridge.render_build(Game.PLAYER, flow.run.build, Item.Owner.PlayerInventory)
 	_refresh_info()
 	_status("本局背包已清空（仓库保留）。")
+
+
+## 调试用：直接给本局加 1000 金币，用于免刷开局测商店购买。
+func add_gold() -> void:
+	var flow = Expedition.flow
+	if flow == null or flow.run.is_empty():
+		_status("尚未开局，没有可加金币的对局。")
+		return
+	flow.run.gold = int(flow.run.get("gold", 0)) + 1000
+	flow._update()
+	Expedition.bridge.sync_native_gold()
+	_status("金币 +1000（当前 %d）" % int(flow.run.get("gold", 0)))
 
 
 func _name_of(def_id: String) -> String:
