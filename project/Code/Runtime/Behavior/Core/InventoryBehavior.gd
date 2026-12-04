@@ -114,15 +114,16 @@ static func previewItem(subject: Receiver, item):
 	else:
 		collisionPoints = item.getCollisionPoints()
 	var cells = subject.getCellsForGlobalPositions(collisionPoints)
+	var hoveredCells: Array = cells.filter(func(cell): return subject.isInventoryCell(cell))
 
-	for cell in cells:
+	for cell in hoveredCells:
 		subject.curHovered[cell] = true
 
 	var native_preview: Dictionary = Expedition.bridge.preview(item) if item.pve_is_view() else {}
 	if native_preview.has("swap_uid"):
 		var overlay = subject.get_node_or_null("SuppliedHover")
 		if overlay != null:
-			overlay.show_swap_hint(cells)
+			overlay.show_swap_hint(hoveredCells)
 			return
 
 	var can_place: bool = bool(native_preview.ok) if not native_preview.is_empty() else subject.canAddItemOrBag(item)

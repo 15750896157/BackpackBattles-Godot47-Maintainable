@@ -782,6 +782,19 @@ func drag_pointer(item) -> Vector2:
 	var interaction = load("res://Code/Runtime/Behavior/Items/Interaction.gd")
 	return item.global_position + interaction.dragCenterOffset(item) + Vector2(0, Settings.getVal(Settings.Setting.pick_offset) * Settings.PICK_OFFSET)
 
+## 拖拽悬停在背包网格上时，把物品吸附到目标格：红绿高亮与立绘始终重合，
+## 松手落点与高亮完全一致。指针在网格外（出售 / 仓库 / 货架）时保持自由跟随。
+func snap_drag_to_grid(item) -> void:
+	if Game.draggedItem != item or bool(item.get_meta("pve_grid_navigation", false)): return
+	if _flow().run.is_empty() or _flow().screen_state != "SHOP_PREPARE": return
+	var pointer := drag_pointer(item)
+	if not drag_target_at(pointer).is_empty(): return
+	var inventory = Game.PLAYER.INVENTORY
+	var origin := target_origin(item)
+	if not inventory.isInventoryCell(origin): return
+	var target: Vector2 = inventory.tilemap.to_global(LegacyGrid.cell_origin(inventory.tilemap, origin))
+	item.global_position += target - item.getTopLeftGlobal()
+
 func drag_target_at(pointer: Vector2) -> Dictionary:
 	if Game.SELLBOX.rect.has_point(pointer): return {"kind": "sell", "rect": Game.SELLBOX.rect}
 	var slots: Array = Game.STORAGEBOX.get_meta("art_storage_slots", [])

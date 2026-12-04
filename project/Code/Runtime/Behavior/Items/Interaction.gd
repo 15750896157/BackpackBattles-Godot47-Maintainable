@@ -30,6 +30,10 @@ static func _process(subject: Receiver, delta: float) -> void :
 			# 这里改为让可见图像的几何中心对准鼠标。
 			subject.global_position = Util.getMousePosInWindow() - dragCenterOffset(subject)
 			subject.global_position.y -= Settings.getVal(Settings.Setting.pick_offset) * Settings.PICK_OFFSET
+			if subject.pve_is_view():
+				# 高亮按整格吸附而立绘连续跟随，两者相位差最大可达半格，
+				# 视觉上物品总是偏到判定格右下。悬停在背包上时吸附到目标格。
+				Expedition.bridge.snap_drag_to_grid(subject)
 
 		var dif = subject.global_position - pos
 		var speed = dif.length() / delta
