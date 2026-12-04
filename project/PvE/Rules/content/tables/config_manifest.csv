@@ -10,7 +10,7 @@ statuses.csv,0.2.1,8,16,id,持续状态配置。护甲与净化是即时战斗�
 items.csv,0.2.1,9,574,id,普通物品主定义。表现资源路径是待美术生产的稳定占位引用。
 item_effects.csv,0.2.1,10,782,id,物品触发器、条件、空间目标和效果明细。一个物品可通过追加行拥有第二效果。
 characters.csv,0.2.1,11,7,id,首发角色基础属性。
-character_passives.csv,0.2.1,12,7,id,角色常驻被动，全部使用通用触发和效果解释器。
+character_passives.csv,0.2.1,12,9,id,角色常驻被动，全部使用通用触发和效果解释器。
 character_archetypes.csv,0.2.1,13,12,id,六种核心流派及商店倾向标签。
 character_loadouts.csv,0.2.1,14,12,id,每个角色两套开局配置。
 starting_build_items.csv,0.2.1,15,24,loadout_id|instance_id,开局普通物品的关系型布局。最终合法性由 Godot PlacementService 校验。

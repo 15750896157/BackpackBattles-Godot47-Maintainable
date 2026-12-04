@@ -1,8 +1,10 @@
 id,character_id,trigger_id,condition_id,condition_params,effect_type,effect_params,per_combat_limit
 armorer_shape_mastery,armorer,attack_hit,build_tag_count,distinct_weapon_shapes:1,modify_damage_flat,value:1|max_stacks:3,3
-alchemist_first_reaction,alchemist,status_applied,trigger_count_max,new_negative_status_only:true,heal,value:2,3
-archer_steady_aim,archer,combat_start,always,,modify_crit_chance,value:0.08,1
-gunslinger_passive,gunslinger,attack_hit,always,origin_def:utility_knife_or_supply_dagger_or_supply_wooden_knife_or_legacy_bloody_dagger_or_legacy_spectral_dagger_or_legacy_cursed_dagger|after_def:supply_stone|after_tag:ranged,true_damage,value:4|target:enemy,1
-adventurer_passive,adventurer,target_activated,always,origin_tag:healing,heal,value:3,1
-flame_boxer_passive,flame_boxer,attack_hit,always,origin_def:legacy_brass_knuckles,apply_status,value:burn:1|target:enemy,3
-engineer_passive,engineer,combat_start,always,installed_definition:supply_copper_watch,gain_armor,value:5,1
+alchemist_first_reaction,alchemist,status_applied,trigger_count_max,new_negative_status_only:true,heal,value:12,8
+alchemist_venom_edge,alchemist,attack_hit,always,,true_damage,value:32|target:enemy,5
+archer_steady_aim,archer,attack_hit,always,origin_def:supply_wooden_bow,true_damage,value:12|target:enemy,5
+gunslinger_passive,gunslinger,attack_hit,always,origin_def:utility_knife_or_supply_dagger_or_supply_wooden_knife_or_legacy_bloody_dagger_or_legacy_spectral_dagger_or_legacy_cursed_dagger|after_def:supply_stone|after_tag:ranged,true_damage,value:18|target:enemy,5
+adventurer_passive,adventurer,target_activated,always,origin_tag:healing,heal,value:18,6
+adventurer_sword_edge,adventurer,attack_hit,always,origin_def:wooden_sword,true_damage,value:12|target:enemy,5
+flame_boxer_passive,flame_boxer,attack_hit,always,origin_def:legacy_brass_knuckles,true_damage,value:12|target:enemy,5
+engineer_passive,engineer,attack_hit,always,origin_def:utility_knife,true_damage,value:22|target:enemy,5
