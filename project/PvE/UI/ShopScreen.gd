@@ -82,6 +82,8 @@ func _ready() -> void:
 			"sale_label": discount_label, "discount_height": discount_label.size.y, "lock": panel.get_node("Lock")})
 		tag.pressed.connect(_toggle_lock.bind(index))
 		sale.pressed.connect(_toggle_lock.bind(index))
+		tag.gui_input.connect(_lock_hotkey.bind(index))
+		sale.gui_input.connect(_lock_hotkey.bind(index))
 	$Action_refresh.pressed.connect(_refresh_stock)
 	$ArtStartBattle.pressed.connect(_start)
 	$Action_codex.pressed.connect(menu_requested.emit.bind(&"codex"))
@@ -250,6 +252,12 @@ func _toggle_lock(index: int) -> void:
 	refresh_display()
 	if _model != null and is_visible_in_tree() and _prices[index].tag.visible:
 		_model.set_lock(index, not bool(_offer_state[index].locked))
+
+## 右键点击价签同样锁定/解锁：原生货架的 ReserveButton（button_mask=3）支持
+## 右键，但其价签区域被本页的 PriceTag 覆盖拦截，这里补回右键手感。
+func _lock_hotkey(event: InputEvent, index: int) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		_toggle_lock(index)
 
 func _refresh_stock() -> void:
 	if _model != null and is_visible_in_tree():
